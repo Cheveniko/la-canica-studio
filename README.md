@@ -4,22 +4,22 @@ Editor de publicaciones para [@lacanica.ec](https://www.instagram.com/lacanica.e
 
 ## Desarrollo
 
-Requiere Node.js 22.12 o superior.
+Requiere Node.js 22.12 o superior y pnpm 12.21.0.
 
 ```sh
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
 ```sh
-npm run check
-npm run build
-npm run preview
+pnpm check
+pnpm build
+pnpm preview
 ```
 
 ## Cloudflare Pages
 
-Conecta el repositorio a un proyecto de Pages. Usa `main` como rama de producción, Node.js 22 (por ejemplo, `NODE_VERSION=22`), `npm run build` como comando y `build` como directorio de salida. El adaptador estático de SvelteKit genera todos los archivos servidos.
+Conecta el repositorio a un proyecto de Pages. Usa `main` como rama de producción, configura `NODE_VERSION=22` y `PNPM_VERSION=12.21.0`, y usa `pnpm build` como comando y `build` como directorio de salida. El adaptador estático de SvelteKit genera todos los archivos servidos.
 
 ## Uso y plantillas
 
