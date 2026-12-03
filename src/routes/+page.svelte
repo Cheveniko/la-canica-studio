@@ -1,0 +1,257 @@
+<script lang="ts">
+  import {
+    clamp, cover, drawPost, headlineLimit, height, sampleHeadline, templates, width
+  } from '$lib/templates';
+  import type { Crop } from '$lib/templates';
+
+  let selected = $state(0);
+  let headline = $state('');
+  let photo = $state<HTMLImageElement | null>(null);
+  let filename = $state('');
+  let canvas = $state<HTMLCanvasElement>();
+  let crop = $state<Crop>({ x: 0, y: 0, zoom: 1 });
+  let photoError = $state('');
+  let exportError = $state('');
+  let loading = $state(false);
+  let pendingPhoto = 0;
+  let drag: { id: number; x: number; y: number; cropX: number; cropY: number } | null = null;
+  const template = $derived(templates[selected]);
+
+  $effect(() => {
+    if (canvas) drawPost(canvas, template, headline.trim() || sampleHeadline, photo, crop);
+  });
+
+  function thumbnail(node: HTMLCanvasElement, option: (typeof templates)[number]) {
+    const context = node.getContext('2d');
+    context?.scale(node.width / width, node.height / height);
+    drawPost(node, option, sampleHeadline, null, { x: 0, y: 0, zoom: 1 });
+  }
+
+  function resetCrop() {
+    drag = null;
+    crop = { x: 0, y: 0, zoom: 1 };
+  }
+
+  async function loadPhoto(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    const selection = ++pendingPhoto;
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    loading = true;
+    photoError = '';
+    try {
+      image.src = url;
+      await image.decode();
+      if (selection !== pendingPhoto) return;
+      photo = image;
+      filename = file.name;
+      resetCrop();
+    } catch {
+      if (selection === pendingPhoto) photoError = 'No se pudo abrir la foto. Prueba con JPG, PNG o WebP.';
+    } finally {
+      URL.revokeObjectURL(url);
+      if (selection === pendingPhoto) loading = false;
+    }
+  }
+
+  function startDrag(event: PointerEvent) {
+    if (!photo || !canvas || event.button !== 0) return;
+    const bounds = canvas.getBoundingClientRect();
+    const box = template.photo;
+    const x = (event.clientX - bounds.left) * width / bounds.width;
+    const y = (event.clientY - bounds.top) * height / bounds.height;
+    if (x < box.x || x > box.x + box.w || y < box.y || y > box.y + box.h) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, cropX: crop.x, cropY: crop.y };
+    canvas.setPointerCapture(event.pointerId);
+  }
+
+  function moveDrag(event: PointerEvent) {
+    if (!drag || drag.id !== event.pointerId || !photo || !canvas) return;
+    const box = template.photo;
+    const bounds = canvas.getBoundingClientRect();
+    const size = cover(box, photo, crop.zoom);
+    const overflowX = (size.w - box.w) / 2;
+    const overflowY = (size.h - box.h) / 2;
+    if (overflowX > 0.01) crop.x = clamp(drag.cropX + (event.clientX - drag.x) * width / bounds.width / overflowX);
+    if (overflowY > 0.01) crop.y = clamp(drag.cropY + (event.clientY - drag.y) * height / bounds.height / overflowY);
+  }
+
+  function endDrag(event: PointerEvent) {
+    if (drag?.id === event.pointerId) drag = null;
+  }
+
+  async function exportPost() {
+    if (!canvas || !headline.trim()) return;
+    exportError = '';
+    const name = 'la-canica-' + template.id + '.png';
+    try {
+      drawPost(canvas, template, headline.trim(), photo, crop);
+      const png = canvas.toDataURL('image/png');
+      const appleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      if (appleMobile && navigator.share && navigator.canShare) {
+        const bytes = Uint8Array.from(atob(png.slice(png.indexOf(',') + 1)), (char) => char.charCodeAt(0));
+        const files = [new File([bytes], name, { type: 'image/png' })];
+        if (navigator.canShare({ files })) {
+          try {
+            await navigator.share({ files });
+            return;
+          } catch (reason) {
+            if (reason instanceof DOMException && reason.name === 'AbortError') return;
+          }
+        }
+      }
+
+      const link = document.createElement('a');
+      link.href = png;
+      link.download = name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+    } catch {
+      exportError = 'No se pudo exportar la publicación. Vuelve a intentarlo.';
+    }
+  }
+</script>
+
+<svelte:head>
+  <title>La Canica Studio</title>
+  <meta name="description" content="Editor local de publicaciones para La Canica." />
+</svelte:head>
+
+<header class="top">
+  <div class="shell bar">
+    <div class="brand"><span class="marble" aria-hidden="true"></span><strong>La Canica</strong><span class="brand-divider"></span><span>Studio</span></div>
+    <span class="account">@lacanica.ec</span>
+  </div>
+</header>
+
+<main class="shell">
+  <div class="intro">
+    <h1>Nueva publicación</h1>
+  </div>
+
+  <div class="workspace">
+    <section class="controls" aria-label="Editor de publicación">
+      <fieldset>
+        <legend>Plantilla</legend>
+        <div class="templates grid grid-cols-3 gap-2.5">
+          {#each templates as option, index (option.id)}
+            <label class="choice" class:chosen={selected === index}>
+              <input class="sr-only" type="radio" name="template" value={index} bind:group={selected} />
+              <canvas class="thumbnail" width="80" height="100" use:thumbnail={option} aria-hidden="true" style:background={option.paper}></canvas>
+              <span>{option.name}</span>
+            </label>
+          {/each}
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <div class="label-row"><label for="headline">Titular</label><span>{headline.length}/{headlineLimit}</span></div>
+        <textarea id="headline" bind:value={headline} maxlength={headlineLimit} rows="3" placeholder="Escribe el titular…"></textarea>
+      </div>
+
+      <div class="field">
+        <span class="field-title">Fotografía</span>
+        <label class="upload">
+          <input class="sr-only" type="file" accept="image/*" onchange={loadPhoto} />
+          <span class="plus" aria-hidden="true">+</span>
+          <span class="file-text"><strong>{photo ? 'Cambiar foto' : 'Seleccionar foto'}</strong><small>{loading ? 'Abriendo…' : filename || 'Desde tu galería'}</small></span>
+        </label>
+      </div>
+
+      {#if photo}
+        <fieldset class="crop">
+          <legend>Encuadre</legend>
+          <label for="zoom">Zoom <output>{Math.round(crop.zoom * 100)} %</output></label>
+          <input id="zoom" type="range" min="1" max="3" step="0.01" bind:value={crop.zoom} />
+          <div class="grid grid-cols-2 gap-4">
+            <div><label for="horizontal">Horizontal</label><input id="horizontal" type="range" min="-1" max="1" step="0.01" bind:value={crop.x} /></div>
+            <div><label for="vertical">Vertical</label><input id="vertical" type="range" min="-1" max="1" step="0.01" bind:value={crop.y} /></div>
+          </div>
+          <button type="button" class="reset" onclick={resetCrop}>Restablecer encuadre</button>
+        </fieldset>
+      {/if}
+      {#if photoError}<p class="error" role="alert">{photoError}</p>{/if}
+    </section>
+
+    <section class="preview" aria-labelledby="preview-title">
+      <div class="preview-header"><h2 id="preview-title">Vista previa</h2><span>1080 × 1350 px</span></div>
+      <div class="stage">
+        <canvas class="post" bind:this={canvas} {width} {height} class:movable={photo !== null}
+          onpointerdown={startDrag} onpointermove={moveDrag} onpointerup={endDrag}
+          onpointercancel={endDrag} onlostpointercapture={endDrag}
+          aria-label={template.name + ': ' + (headline.trim() || sampleHeadline)}></canvas>
+      </div>
+      <div class="preview-footer">
+        <button type="button" class="download" onclick={exportPost} disabled={!headline.trim() || loading}>
+          <span aria-hidden="true">↓</span> Descargar PNG
+        </button>
+      </div>
+      {#if exportError}<p class="error export-error" role="alert">{exportError}</p>{/if}
+    </section>
+  </div>
+</main>
+
+<style>
+  .shell { width: min(100% - 36px, 1080px); margin-inline: auto; }
+  .top { border-bottom: 1px solid #dddcd2; }
+  .bar { height: 64px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .brand { display:flex; align-items:center; gap:9px; color:#52564a; font-size:14px; }
+  .brand strong { color:#22251d; font-size:17px; letter-spacing:-.045em; }
+  .marble { width:26px; height:26px; border-radius:50%; background:#333b23; position:relative; overflow:hidden; }
+  .marble::after { position:absolute; content:''; inset:10px -1px; background:#dfe6a0; border-radius:100%; transform:rotate(-35deg); }
+  .brand-divider { height:16px; width:1px; background:#cccec0; }
+  .account, .preview-header span, .label-row span { color:#5d6153; font-size:12px; white-space:nowrap; }
+  main { padding-block:28px 40px; }
+  .intro { margin-bottom:24px; }
+  h1 { font: bold clamp(34px, 5vw, 58px)/1.02 Georgia, serif; letter-spacing:-.055em; margin:0; }
+  .workspace { display:grid; gap:22px; align-items:start; }
+  .controls { display:grid; gap:21px; }
+  fieldset { border:0; padding:0; margin:0; min-width:0; }
+  legend, .label-row label, .field-title, h2 { font-size:14px; font-weight:750; margin:0; }
+  legend, .label-row, .field-title { margin-bottom:8px; }
+  .choice { display:grid; justify-items:center; gap:6px; padding:8px 3px 7px; border:1px solid #d9dacd; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer; background:#fbfaf6; }
+  .choice.chosen { background:#eaeccd; border-color:#6a7544; }
+  .choice:focus-within, .upload:focus-within { outline:2px solid #526323; outline-offset:3px; }
+  .thumbnail { display:block; width:40px; height:50px; border-radius:2px; box-shadow:0 0 0 1px #22251d20; }
+  .label-row { display:flex; justify-content:space-between; }
+  .label-row label { margin:0; }
+  .field-title { display:block; }
+  textarea { display:block; width:100%; padding:11px 12px; border:1px solid #d9dacd; border-radius:8px; background:#fbfaf6; color:inherit; font-size:16px; resize:vertical; min-height:74px; }
+  textarea::placeholder { color:#686c5e; }
+  .upload { display:flex; align-items:center; gap:11px; min-height:62px; padding:8px 11px; border:1px dashed #969c85; border-radius:8px; cursor:pointer; }
+  .plus { display:grid; place-items:center; background:#e6e8d7; border-radius:6px; width:34px; height:34px; flex:none; font-size:22px; }
+  .file-text { min-width:0; flex:1; }
+  .file-text strong, .file-text small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+  .file-text small { color:#5d6153; font-size:11px; margin-top:2px; }
+  .crop label { display:flex; justify-content:space-between; font-size:12px; }
+  .crop input { width:100%; min-height:26px; accent-color:#526323; }
+  .reset { min-height:36px; text-decoration:underline; font-size:12px; }
+  .error { color:#962a20; font-size:13px; }
+  .export-error { padding:0 15px 12px; }
+  .preview { border:1px solid #d9dacd; border-radius:12px; overflow:hidden; background:#fbfaf6; }
+  .preview-header, .preview-footer { display:flex; align-items:center; justify-content:space-between; padding:12px 15px; }
+  .stage { display:grid; place-items:center; padding:17px; background:#e9e8df; }
+  .post { display:block; width:min(100%, 346px); height:auto; box-shadow:0 5px 19px #292d1c22; }
+  .post.movable { cursor:grab; touch-action:none; }
+  .post.movable:active { cursor:grabbing; }
+  .download { width:100%; background:#31391f; color:#fff; border:1px solid transparent; min-height:44px; padding:7px 14px; border-radius:7px; font-size:14px; font-weight:700; }
+  .download span { font-size:17px; margin-right:5px; }
+  .download:disabled { color:#515645; background:#e7e8dc; }
+  @media (min-width: 760px) {
+    .shell { width:min(100% - 72px, 1080px); }
+    main { padding-top:47px; }
+    .intro { margin-bottom:30px; }
+    .workspace { grid-template-columns:minmax(285px, 0.85fr) minmax(0, 1.35fr); gap:clamp(32px, 6vw, 78px); }
+    .controls { gap:24px; }
+    .choice { padding-block:12px 9px; font-size:12px; }
+    .stage { padding:24px; }
+    .preview-header, .preview-footer { padding:13px 17px; }
+  }
+</style>
