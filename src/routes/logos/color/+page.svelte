@@ -1,47 +1,50 @@
 <script lang="ts">
   import { wordmarks } from '$lib/wordmarks';
 
-  // Cleaned-up version of the original wave: same gesture, even curves, bands taper to the right.
-  const BAND_TOP = 'M-5 28C28 6 58 60 105 30L105 40C62 76 28 30 -5 50Z';
-  const BAND_BOTTOM = 'M-5 50C28 30 62 76 105 40L105 44C64 100 30 56 -5 58Z';
+  // One-color marble: the original wave as negative space.
+  const shapes = {
+    linea: { name: 'Línea', note: 'Un solo corte siguiendo la ola original.' },
+    hueca: { name: 'Ola hueca', note: 'Toda la ola recortada. Ojo: en azul recuerda a Pepsi.' },
+  } as const;
+  type ShapeKey = keyof typeof shapes;
 
-  type Tone = { key: string; name: string; note: string; base: string; top: string; bottom: string };
-  const tones: Tone[] = [
-    { key: 'ecuador', name: 'Tricolor profundo', note: 'Los colores de la bandera, pero con el azul real en vez de celeste.', base: '#2440C8', top: '#FFD100', bottom: '#EF3340' },
-    { key: 'marino', name: 'Tricolor marino', note: 'Azul casi negro con amarillo y rojo. Más sobrio, el color resalta solo en la ola.', base: '#14254F', top: '#FFD100', bottom: '#EF3340' },
-    { key: 'cobalto', name: 'Cobalto tonal', note: 'Un solo azul eléctrico en tres tonos. Moderno, tipo app.', base: '#1F3DFF', top: '#9AA8FF', bottom: '#0A1A80' },
-    { key: 'marinoTonal', name: 'Marino tonal', note: 'Azul marino en tres tonos. Serio, de medio de noticias.', base: '#14254F', top: '#5B7BD1', bottom: '#070F24' },
-    { key: 'rojo', name: 'Rojo tonal', note: 'Rojo de última hora en tres tonos. Mucha energía.', base: '#FF4A2E', top: '#FFB4A6', bottom: '#A3200E' },
-    { key: 'naranja', name: 'Naranja tonal', note: 'Cálido y llamativo, poco común en medios.', base: '#FF7A1A', top: '#FFCB99', bottom: '#A84600' },
-    { key: 'verde', name: 'Verde tonal', note: 'Fresco y distinto. Se aleja totalmente de la bandera.', base: '#0E9F6E', top: '#86E5BF', bottom: '#055239' },
-    { key: 'violeta', name: 'Violeta tonal', note: 'Lo más "tech". Sin relación con Ecuador, pura marca.', base: '#6B3CFF', top: '#BFAAFF', bottom: '#32168A' },
+  const tones = [
+    { name: 'Azul Ecuador', hex: '#2440C8' },
+    { name: 'Azul eléctrico', hex: '#1F3DFF' },
+    { name: 'Marino', hex: '#14254F' },
+    { name: 'Rojo', hex: '#FF4A2E' },
+    { name: 'Rojo profundo', hex: '#D7263D' },
+    { name: 'Naranja', hex: '#FF6B1A' },
+    { name: 'Amarillo', hex: '#FFC800' },
+    { name: 'Verde', hex: '#0E9F6E' },
+    { name: 'Violeta', hex: '#6B3CFF' },
+    { name: 'Rosa', hex: '#FF4F8B' },
   ];
 
   const backgrounds = [
+    { name: 'Blanco', hex: '#FFFFFF' },
+    { name: 'Papel', hex: '#F3EEE3' },
+    { name: 'Negro', hex: '#0A0A0A' },
     { name: 'Amarillo', hex: '#FFD60A' },
     { name: 'Rojo', hex: '#FF4A2E' },
     { name: 'Cobalto', hex: '#1F3DFF' },
     { name: 'Verde ácido', hex: '#B6F24A' },
     { name: 'Rosa', hex: '#FF8FB1' },
     { name: 'Naranja', hex: '#FF7A1A' },
-    { name: 'Papel', hex: '#F3EEE3' },
-    { name: 'Blanco', hex: '#FFFFFF' },
-    { name: 'Negro', hex: '#0A0A0A' },
   ];
 
   const headlines = [
     'Asamblea aprueba ley que prohíbe los lunes',
     'Quito declara el frío como patrimonio cultural',
+    'Ecuatoriano dice "ya mismo" y lo cumple: científicos investigan',
     'Guayaquil y Quito firman tratado de paz por el encebollado',
     'Bus de la ecovía llega a tiempo; expertos piden calma',
     'Ministerio confirma que el bache de tu cuadra ya tiene cédula',
-    'Ecuatoriano dice "ya mismo" y lo cumple: científicos investigan',
     'Encuesta: 9 de cada 10 ecuatorianos llegan "ya mismito"',
     'Tren de la Sierra anuncia nueva ruta: de tu casa a tu casa',
     'Hallan a quiteño que no tiene un pana en Guayaquil',
   ];
 
-  // Ink or white text depending on background luminance
   const inkOn = (hex: string) => {
     const n = parseInt(hex.slice(1), 16);
     const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
@@ -51,26 +54,31 @@
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#0A0A0A' : '#FFFFFF';
   };
 
-  let selected = $state(tones[0]);
+  let tone = $state(tones[0]);
+  let shape = $state<ShapeKey>('linea');
+  let wordColor = $state<'auto' | 'tone'>('auto');
   const wm = wordmarks.franklin;
   const gap = 22;
 </script>
 
 <svelte:head><title>Color del logo · La Canica</title></svelte:head>
 
-{#snippet marble(t: Tone, id: string)}
-  <clipPath id="c-{id}"><circle cx="50" cy="50" r="50" /></clipPath>
-  <circle cx="50" cy="50" r="50" fill={t.base} />
-  <g clip-path="url(#c-{id})">
-    <path d={BAND_TOP} fill={t.top} />
-    <path d={BAND_BOTTOM} fill={t.bottom} />
-  </g>
+{#snippet marble(color: string, id: string)}
+  <mask id="mk-{id}">
+    <circle cx="50" cy="50" r="50" fill="white" />
+    {#if shape === 'linea'}
+      <path d="M-5 50C28 30 62 76 105 40" stroke="black" stroke-width="9" />
+    {:else}
+      <path d="M-5 28C28 6 58 60 105 30L105 44C64 100 30 56 -5 58Z" fill="black" />
+    {/if}
+  </mask>
+  <rect width="100" height="100" fill={color} mask="url(#mk-{id})" />
 {/snippet}
 
-{#snippet lockup(t: Tone, ink: string, id: string)}
+{#snippet lockup(color: string, word: string, id: string)}
   <svg viewBox="0 0 {wm.base + gap + wm.w} {wm.h}" fill="none">
-    <svg width={wm.base} height={wm.base} viewBox="0 0 100 100">{@render marble(t, id)}</svg>
-    <path d={wm.d} fill={ink} transform="translate({wm.base + gap} 0)" />
+    <svg width={wm.base} height={wm.base} viewBox="0 0 100 100">{@render marble(color, id)}</svg>
+    <path d={wm.d} fill={word} transform="translate({wm.base + gap} 0)" />
   </svg>
 {/snippet}
 
@@ -78,34 +86,47 @@
   <header>
     <a class="back" href="/logos">← Logos</a>
     <h1>Color del logo</h1>
-    <p>La ola original, limpia. El logo usa un solo tono principal y el color fuerte va en los fondos de los posts. Toca un tono para verlo sobre los posts.</p>
+    <p>El logo va en un solo color y los fondos de los posts llevan el color fuerte. Elige el color y mira cómo se sostiene en cada fondo.</p>
   </header>
+
+  <section class="controls">
+    <fieldset>
+      <legend>Forma</legend>
+      {#each Object.entries(shapes) as [k, s]}
+        <button class:on={shape === k} onclick={() => (shape = k as ShapeKey)}>{s.name}</button>
+      {/each}
+    </fieldset>
+    <fieldset>
+      <legend>Texto</legend>
+      <button class:on={wordColor === 'auto'} onclick={() => (wordColor = 'auto')}>Negro / blanco</button>
+      <button class:on={wordColor === 'tone'} onclick={() => (wordColor = 'tone')}>Mismo color</button>
+    </fieldset>
+  </section>
 
   <section class="tones">
     {#each tones as t}
-      <button class:on={selected.key === t.key} onclick={() => (selected = t)}>
-        <svg viewBox="0 0 100 100">{@render marble(t, `pick-${t.key}`)}</svg>
-        <strong>{t.name}</strong>
-        <span>{t.note}</span>
+      <button class:on={tone.hex === t.hex} onclick={() => (tone = t)}>
+        <svg viewBox="0 0 100 100">{@render marble(t.hex, `pick-${t.hex.slice(1)}`)}</svg>
+        <span>{t.name}</span>
       </button>
     {/each}
   </section>
 
-  <h2>{selected.name} en posts</h2>
+  <h2>{tone.name} en posts</h2>
   <section class="posts">
     {#each backgrounds as bg, i}
       {@const ink = inkOn(bg.hex)}
       <figure>
         <div class="post" style:background={bg.hex} style:color={ink}>
           <p>{headlines[i]}</p>
-          <div class="mark">{@render lockup(selected, ink, `post-${i}`)}</div>
+          <div class="mark">{@render lockup(tone.hex, wordColor === 'tone' ? tone.hex : ink, `post-${i}`)}</div>
         </div>
         <figcaption>{bg.name}</figcaption>
       </figure>
     {/each}
   </section>
 
-  <h2>Todos los tonos × todos los fondos</h2>
+  <h2>Todos los colores × todos los fondos</h2>
   <div class="matrix-wrap">
     <table class="matrix">
       <thead>
@@ -120,7 +141,7 @@
             <th>{t.name}</th>
             {#each backgrounds as bg, j}
               <td style:background={bg.hex}>
-                <svg viewBox="0 0 100 100">{@render marble(t, `m-${t.key}-${j}`)}</svg>
+                <svg viewBox="0 0 100 100">{@render marble(t.hex, `m-${t.hex.slice(1)}-${j}`)}</svg>
               </td>
             {/each}
           </tr>
@@ -153,24 +174,50 @@
     color: #555;
   }
   h2 {
-    margin-top: 44px;
+    margin-top: 40px;
     font-size: 16px;
     font-weight: 650;
     letter-spacing: -0.01em;
   }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+    margin-top: 20px;
+  }
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  legend {
+    float: left;
+    margin-right: 6px;
+    font-size: 12px;
+    color: #6b6b6b;
+  }
+  fieldset button {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    box-shadow: inset 0 0 0 1px #e5e5e5;
+  }
+  fieldset button.on {
+    box-shadow: inset 0 0 0 1.5px #0a0a0a;
+  }
   .tones {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 10px;
-    margin-top: 24px;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+    margin-top: 20px;
   }
   .tones button {
     display: grid;
-    gap: 6px;
-    align-content: start;
-    padding: 14px;
+    justify-items: center;
+    gap: 8px;
+    padding: 14px 8px 10px;
     border-radius: 14px;
-    text-align: left;
     background: #fff;
     box-shadow: inset 0 0 0 1px #e5e5e5;
   }
@@ -178,17 +225,11 @@
     box-shadow: inset 0 0 0 2px #0a0a0a;
   }
   .tones svg {
-    width: 56px;
-    margin-bottom: 6px;
-  }
-  .tones strong {
-    font-size: 14px;
-    font-weight: 650;
+    width: 44px;
   }
   .tones span {
     font-size: 12px;
-    line-height: 1.4;
-    color: #6b6b6b;
+    font-weight: 550;
   }
   .posts {
     display: grid;
