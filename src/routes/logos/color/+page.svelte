@@ -1,12 +1,21 @@
 <script lang="ts">
   import { wordmarks } from '$lib/wordmarks';
 
-  // One-color marble: the original wave as negative space.
-  const shapes = {
-    linea: { name: 'Línea', note: 'Un solo corte siguiendo la ola original.' },
-    hueca: { name: 'Ola hueca', note: 'Toda la ola recortada. Ojo: en azul recuerda a Pepsi.' },
-  } as const;
-  type ShapeKey = keyof typeof shapes;
+  // One-color marble: the wave is negative space. Parts with `w` are cut lines, the rest are filled cuts.
+  type Part = { d: string; w?: number };
+  const waves: { key: string; name: string; note: string; parts: Part[] }[] = [
+    { key: 'linea', name: 'Línea', note: 'Un corte que sigue la ola original.', parts: [{ d: 'M-5 50C28 30 62 76 105 40', w: 9 }] },
+    { key: 'fina', name: 'Fina', note: 'La misma línea, más delicada.', parts: [{ d: 'M-5 50C28 30 62 76 105 40', w: 4.5 }] },
+    { key: 'suave', name: 'Suave', note: 'Ola más baja y tranquila.', parts: [{ d: 'M-5 54C30 34 70 70 105 46', w: 9 }] },
+    { key: 'profunda', name: 'Profunda', note: 'Más curva, más movimiento.', parts: [{ d: 'M-5 58C26 12 66 96 105 36', w: 9 }] },
+    { key: 'alta', name: 'Alta', note: 'La ola arriba, deja más canica abajo.', parts: [{ d: 'M-5 40C28 18 64 62 105 26', w: 9 }] },
+    { key: 'doble', name: 'Doble', note: 'Dos líneas paralelas, como las dos bandas originales.', parts: [{ d: 'M-5 42C28 22 62 68 105 32', w: 6 }, { d: 'M-5 58C28 38 62 84 105 48', w: 6 }] },
+    { key: 'triple', name: 'Triple', note: 'Tres líneas: un guiño discreto al tricolor.', parts: [{ d: 'M-5 38C28 18 62 64 105 28', w: 4.5 }, { d: 'M-5 51C28 31 62 77 105 41', w: 4.5 }, { d: 'M-5 64C28 44 62 90 105 54', w: 4.5 }] },
+    { key: 'lente', name: 'Lente', note: 'Gruesa al centro y afilada en los bordes.', parts: [{ d: 'M-5 50C28 26 62 66 105 40C62 86 28 38 -5 50Z' }] },
+    { key: 'creciente', name: 'Creciente', note: 'Empieza fina y se abre hacia la derecha.', parts: [{ d: 'M-5 51C28 31 62 70 105 34L105 50C62 88 28 36 -5 53Z' }] },
+    { key: 'swoosh', name: 'Swoosh', note: 'Entra por la izquierda y termina en punta dentro de la canica.', parts: [{ d: 'M-5 48C24 26 54 62 82 46C56 74 24 42 -5 60Z' }] },
+    { key: 'hueca', name: 'Ola hueca', note: 'Toda la ola recortada. Ojo: en azul recuerda a Pepsi.', parts: [{ d: 'M-5 28C28 6 58 60 105 30L105 44C64 100 30 56 -5 58Z' }] },
+  ];
 
   const tones = [
     { name: 'Azul Ecuador', hex: '#2440C8' },
@@ -55,7 +64,7 @@
   };
 
   let tone = $state(tones[0]);
-  let shape = $state<ShapeKey>('linea');
+  let wave = $state(waves[0]);
   let wordColor = $state<'auto' | 'tone'>('auto');
   const wm = wordmarks.schibsted;
   const gap = 22;
@@ -63,14 +72,16 @@
 
 <svelte:head><title>Color del logo · La Canica</title></svelte:head>
 
-{#snippet marble(color: string, id: string)}
+{#snippet marble(color: string, id: string, w = wave)}
   <mask id="mk-{id}">
     <circle cx="50" cy="50" r="50" fill="white" />
-    {#if shape === 'linea'}
-      <path d="M-5 50C28 30 62 76 105 40" stroke="black" stroke-width="9" />
-    {:else}
-      <path d="M-5 28C28 6 58 60 105 30L105 44C64 100 30 56 -5 58Z" fill="black" />
-    {/if}
+    {#each w.parts as part}
+      {#if part.w}
+        <path d={part.d} stroke="black" stroke-width={part.w} />
+      {:else}
+        <path d={part.d} fill="black" />
+      {/if}
+    {/each}
   </mask>
   <rect width="100" height="100" fill={color} mask="url(#mk-{id})" />
 {/snippet}
@@ -91,18 +102,24 @@
 
   <section class="controls">
     <fieldset>
-      <legend>Forma</legend>
-      {#each Object.entries(shapes) as [k, s]}
-        <button class:on={shape === k} onclick={() => (shape = k as ShapeKey)}>{s.name}</button>
-      {/each}
-    </fieldset>
-    <fieldset>
       <legend>Texto</legend>
       <button class:on={wordColor === 'auto'} onclick={() => (wordColor = 'auto')}>Negro / blanco</button>
       <button class:on={wordColor === 'tone'} onclick={() => (wordColor = 'tone')}>Mismo color</button>
     </fieldset>
   </section>
 
+  <h2>Ola</h2>
+  <section class="waves">
+    {#each waves as w}
+      <button class:on={wave.key === w.key} onclick={() => (wave = w)}>
+        <svg viewBox="0 0 100 100">{@render marble(tone.hex, `wave-${w.key}`, w)}</svg>
+        <strong>{w.name}</strong>
+        <span>{w.note}</span>
+      </button>
+    {/each}
+  </section>
+
+  <h2>Color</h2>
   <section class="tones">
     {#each tones as t}
       <button class:on={tone.hex === t.hex} onclick={() => (tone = t)}>
@@ -112,7 +129,7 @@
     {/each}
   </section>
 
-  <h2>{tone.name} en posts</h2>
+  <h2>{wave.name} · {tone.name} en posts</h2>
   <section class="posts">
     {#each backgrounds as bg, i}
       {@const ink = inkOn(bg.hex)}
@@ -206,11 +223,44 @@
   fieldset button.on {
     box-shadow: inset 0 0 0 1.5px #0a0a0a;
   }
+  .waves {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .waves button {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 4px;
+    padding: 14px 10px 12px;
+    border-radius: 14px;
+    text-align: center;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px #e5e5e5;
+  }
+  .waves button.on {
+    box-shadow: inset 0 0 0 2px #0a0a0a;
+  }
+  .waves svg {
+    width: 64px;
+    margin-bottom: 6px;
+  }
+  .waves strong {
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .waves span {
+    font-size: 11px;
+    line-height: 1.35;
+    color: #6b6b6b;
+  }
   .tones {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
     gap: 8px;
-    margin-top: 20px;
+    margin-top: 12px;
   }
   .tones button {
     display: grid;
