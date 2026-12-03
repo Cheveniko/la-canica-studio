@@ -1,20 +1,34 @@
 <script lang="ts">
   import { wordmarks } from '$lib/wordmarks';
 
-  // One-color marble: the wave is negative space. Parts with `w` are cut lines, the rest are filled cuts.
-  type Part = { d: string; w?: number };
-  const waves: { key: string; name: string; note: string; parts: Part[] }[] = [
-    { key: 'linea', name: 'Línea', note: 'Un corte que sigue la ola original.', parts: [{ d: 'M-5 50C28 30 62 76 105 40', w: 9 }] },
-    { key: 'fina', name: 'Fina', note: 'La misma línea, más delicada.', parts: [{ d: 'M-5 50C28 30 62 76 105 40', w: 4.5 }] },
-    { key: 'suave', name: 'Suave', note: 'Ola más baja y tranquila.', parts: [{ d: 'M-5 54C30 34 70 70 105 46', w: 9 }] },
-    { key: 'profunda', name: 'Profunda', note: 'Más curva, más movimiento.', parts: [{ d: 'M-5 58C26 12 66 96 105 36', w: 9 }] },
-    { key: 'alta', name: 'Alta', note: 'La ola arriba, deja más canica abajo.', parts: [{ d: 'M-5 40C28 18 64 62 105 26', w: 9 }] },
-    { key: 'doble', name: 'Doble', note: 'Dos líneas paralelas, como las dos bandas originales.', parts: [{ d: 'M-5 42C28 22 62 68 105 32', w: 6 }, { d: 'M-5 58C28 38 62 84 105 48', w: 6 }] },
-    { key: 'triple', name: 'Triple', note: 'Tres líneas: un guiño discreto al tricolor.', parts: [{ d: 'M-5 38C28 18 62 64 105 28', w: 4.5 }, { d: 'M-5 51C28 31 62 77 105 41', w: 4.5 }, { d: 'M-5 64C28 44 62 90 105 54', w: 4.5 }] },
-    { key: 'lente', name: 'Lente', note: 'Gruesa al centro y afilada en los bordes.', parts: [{ d: 'M-5 50C28 26 62 66 105 40C62 86 28 38 -5 50Z' }] },
-    { key: 'creciente', name: 'Creciente', note: 'Empieza fina y se abre hacia la derecha.', parts: [{ d: 'M-5 51C28 31 62 70 105 34L105 50C62 88 28 36 -5 53Z' }] },
-    { key: 'swoosh', name: 'Swoosh', note: 'Entra por la izquierda y termina en punta dentro de la canica.', parts: [{ d: 'M-5 48C24 26 54 62 82 46C56 74 24 42 -5 60Z' }] },
-    { key: 'hueca', name: 'Ola hueca', note: 'Toda la ola recortada. Ojo: en azul recuerda a Pepsi.', parts: [{ d: 'M-5 28C28 6 58 60 105 30L105 44C64 100 30 56 -5 58Z' }] },
+  // Designs based on real marbles: colour floats inside clear glass (ring or tint),
+  // cat's-eye vanes twist through the centre, air bubbles stay trapped in the glass.
+  type Part = { d?: string; cx?: number; cy?: number; r?: number; rot?: number; sw?: number };
+  type Design = {
+    key: string;
+    name: string;
+    note: string;
+    glass: 'ring' | 'tint' | 'solid';
+    parts?: Part[];
+    cuts?: Part[];
+    core?: number;
+  };
+
+  const BLADE2 = 'M50 50C44 34 58 20 78 24C76 40 64 50 50 50Z';
+  const BLADE = 'M50 50C48 36 58 24 74 24C70 36 62 46 50 50Z';
+  const blades = (d: string, n: number): Part[] => Array.from({ length: n }, (_, i) => ({ d, rot: (360 / n) * i }));
+  const BUBBLES: Part[] = [{ cx: 72, cy: 70, r: 5, sw: 2.5 }, { cx: 28, cy: 30, r: 3, sw: 2 }];
+  const VANE = 'M14 58C34 18 66 82 86 42C66 72 34 28 14 58Z';
+
+  const waves: Design[] = [
+    { key: 'ojo', name: 'Ojo de gato', note: 'La aleta torcida de una canica ojo de gato, dentro de un anillo de vidrio.', glass: 'ring', parts: blades(BLADE2, 2) },
+    { key: 'ojoTinte', name: 'Ojo · vidrio', note: 'La misma aleta, con el vidrio como un tinte suave.', glass: 'tint', parts: blades(BLADE2, 2) },
+    { key: 'ojoBurbujas', name: 'Ojo · burbujas', note: 'Aleta, vidrio y dos burbujas de aire atrapadas.', glass: 'tint', parts: [...blades(BLADE2, 2), ...BUBBLES] },
+    { key: 'polo', name: 'Polo', note: 'La canica vista desde arriba: tres aspas que giran.', glass: 'ring', parts: blades(BLADE, 3) },
+    { key: 'poloTinte', name: 'Polo · vidrio', note: 'Tres aspas flotando en vidrio teñido.', glass: 'tint', parts: blades(BLADE, 3) },
+    { key: 'polo4', name: 'Polo · 4 aspas', note: 'Cuatro aspas, más simétrico y estable.', glass: 'tint', parts: blades(BLADE, 4) },
+    { key: 'burbujas', name: 'Burbujas', note: 'Canica sólida con la ola en lente y burbujas de aire.', glass: 'solid', cuts: [{ d: 'M-5 50C28 26 62 66 105 40C62 86 28 38 -5 50Z' }, { cx: 70, cy: 24, r: 5 }, { cx: 80, cy: 33, r: 2.8 }, { cx: 26, cy: 76, r: 3.5 }] },
+    { key: 'nucleo', name: 'Núcleo', note: 'Un núcleo sólido con la aleta torcida, dentro del vidrio.', glass: 'tint', core: 30, cuts: [{ d: VANE }] },
   ];
 
   const tones = [
@@ -73,17 +87,27 @@
 <svelte:head><title>Color del logo · La Canica</title></svelte:head>
 
 {#snippet marble(color: string, id: string, w = wave)}
-  <mask id="mk-{id}">
-    <circle cx="50" cy="50" r="50" fill="white" />
-    {#each w.parts as part}
-      {#if part.w}
-        <path d={part.d} stroke="black" stroke-width={part.w} />
-      {:else}
-        <path d={part.d} fill="black" />
-      {/if}
-    {/each}
-  </mask>
-  <rect width="100" height="100" fill={color} mask="url(#mk-{id})" />
+  {#if w.glass === 'ring'}
+    <circle cx="50" cy="50" r="46.5" stroke={color} stroke-width="7" fill="none" />
+  {:else if w.glass === 'tint'}
+    <circle cx="50" cy="50" r="50" fill={color} fill-opacity="0.16" />
+  {/if}
+  {#if w.cuts}
+    <mask id="mk-{id}">
+      <rect width="100" height="100" fill="white" />
+      {#each w.cuts as c}
+        {#if c.d}<path d={c.d} fill="black" />{:else}<circle cx={c.cx} cy={c.cy} r={c.r} fill="black" />{/if}
+      {/each}
+    </mask>
+    <circle cx="50" cy="50" r={w.glass === 'solid' ? 50 : (w.core ?? 50)} fill={color} mask="url(#mk-{id})" />
+  {/if}
+  {#each w.parts ?? [] as part}
+    {#if part.d}
+      <path d={part.d} fill={color} transform={part.rot ? `rotate(${part.rot} 50 50)` : undefined} />
+    {:else}
+      <circle cx={part.cx} cy={part.cy} r={part.r} fill="none" stroke={color} stroke-width={part.sw} />
+    {/if}
+  {/each}
 {/snippet}
 
 {#snippet lockup(color: string, word: string, id: string)}
@@ -97,7 +121,7 @@
   <header>
     <a class="back" href="/logos">← Logos</a>
     <h1>Color del logo</h1>
-    <p>El logo va en un solo color y los fondos de los posts llevan el color fuerte. Elige el color y mira cómo se sostiene en cada fondo.</p>
+    <p>Diseños basados en canicas reales: el color flota dentro del vidrio, las aletas se tuercen y hay burbujas de aire. Todo en un solo color; los fondos de los posts llevan el color fuerte.</p>
   </header>
 
   <section class="controls">
@@ -108,7 +132,7 @@
     </fieldset>
   </section>
 
-  <h2>Ola</h2>
+  <h2>Canica</h2>
   <section class="waves">
     {#each waves as w}
       <button class:on={wave.key === w.key} onclick={() => (wave = w)}>
