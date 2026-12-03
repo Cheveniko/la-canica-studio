@@ -39,6 +39,7 @@
   <header>
     <p class="eyebrow">La Canica · línea gráfica</p>
     <h1>Alternativas de logo</h1>
+    <p class="explore"><a href="/logos/explorar">Explorar una dirección más minimal →</a></p>
     <ul class="swatches">
       {#each swatches as [name, hex]}
         <li><span style:background={hex}></span>{name} <code>{hex}</code></li>
