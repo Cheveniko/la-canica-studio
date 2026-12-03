@@ -57,7 +57,7 @@
   let tone = $state(tones[0]);
   let shape = $state<ShapeKey>('linea');
   let wordColor = $state<'auto' | 'tone'>('auto');
-  const wm = wordmarks.franklin;
+  const wm = wordmarks.schibsted;
   const gap = 22;
 </script>
 

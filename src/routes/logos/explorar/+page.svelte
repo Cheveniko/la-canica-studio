@@ -28,7 +28,7 @@
 
   let accent = $state(accents[0].hex);
   let theme = $state(themes[0]);
-  let fontKey = $state<keyof typeof wordmarks>('franklin');
+  let fontKey = $state<keyof typeof wordmarks>('schibsted');
 
   const accentColor = $derived(accent === 'mono' ? theme.fg : accent);
   const wm = $derived(wordmarks[fontKey]);
