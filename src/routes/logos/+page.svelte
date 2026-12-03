@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { colors, logos } from '$lib/logos';
+  import { colors, logos, marbles } from '$lib/logos';
 
   const options = [
     {
@@ -20,7 +20,7 @@
     {
       key: 'b',
       name: 'B · Ícono geométrico',
-      note: 'Canica hecha solo con semicírculos, al lado de LA CANICA en Space Grotesk. Es la versión más tipo medio o noticiero y la que mejor funciona como avatar.',
+      note: 'La canica como ícono al lado de LA CANICA en Space Grotesk. Es la versión más tipo medio o noticiero.',
     },
     {
       key: 'c',
@@ -30,6 +30,7 @@
   ] as const;
 
   const swatches = Object.entries(colors);
+  const marbleList = Object.entries(marbles);
 </script>
 
 <svelte:head><title>Logos · La Canica</title></svelte:head>
@@ -44,6 +45,28 @@
       {/each}
     </ul>
   </header>
+
+  <section>
+    <div class="meta">
+      <h2>Canicas</h2>
+      <p>Todos los logos de abajo usan la canica original con la paleta nueva. Estas son las alternativas para el ícono.</p>
+    </div>
+    <div class="marbles">
+      {#each marbleList as [key, m]}
+        <article>
+          <div class="marble-big">{@html m.svg}</div>
+          <div class="sizes small">
+            <span style:width="40px">{@html m.svg}</span>
+            <span style:width="24px">{@html m.svg}</span>
+            <span style:width="16px">{@html m.svg}</span>
+          </div>
+          <h3>{m.name}</h3>
+          <p>{m.note}</p>
+          <a class="dl" href="/logos/canicas/{key}.svg" download>SVG</a>
+        </article>
+      {/each}
+    </div>
+  </section>
 
   {#each options as opt}
     {@const logo = logos[opt.key]}
@@ -257,6 +280,54 @@
     display: block;
     width: 100%;
     height: auto;
+  }
+  .marbles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .marbles article {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    padding: 16px;
+    border-radius: 16px;
+    background: #0e1a2b;
+    color: #fff;
+  }
+  .marble-big {
+    width: 70%;
+    margin: 8px auto;
+  }
+  .marble-big :global(svg),
+  .sizes.small :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .sizes.small {
+    height: auto;
+    justify-content: center;
+    padding: 0;
+  }
+  .marbles h3 {
+    margin-top: 8px;
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .marbles p {
+    font-size: 13px;
+    line-height: 1.4;
+    color: #c4cad4;
+  }
+  .dl {
+    justify-self: start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #ffffff1a;
   }
   @media (max-width: 720px) {
     .boards {
