@@ -4,14 +4,22 @@
     clamp,
     cover,
     drawPost,
+    formats,
     headlineLimit,
     isBold,
+    layoutFor,
     height,
     sampleHeadline,
     templates,
     width,
   } from "$lib/templates";
-  import type { Background, Crop, Template, Tone } from "$lib/templates";
+  import type {
+    Background,
+    Crop,
+    Format,
+    Template,
+    Tone,
+  } from "$lib/templates";
 
   let selected = $state(0);
   let headline = $state("");
@@ -31,6 +39,10 @@
     cropY: number;
   } | null = null;
   const template = $derived(templates[selected]);
+  let format = $state<Format>("post");
+  const activeFormat = $derived<Format>(isBold(template) ? "post" : format);
+  const canvasH = $derived(formats[activeFormat].height);
+  const layout = $derived(layoutFor(template, activeFormat));
   const mainTemplates = templates.filter((t) => !isBold(t));
   const moreTemplates = templates.filter(isBold);
   let background = $state<Background | null>(null);
@@ -58,14 +70,11 @@
   $effect(() => {
     void fontsReady;
     if (canvas)
-      drawPost(
-        canvas,
-        template,
-        headline.trim() || sampleHeadline,
-        photo,
-        crop,
-        { background: background ?? undefined, tone: tone ?? undefined },
-      );
+      drawPost(canvas, layout, headline.trim() || sampleHeadline, photo, crop, {
+        background: background ?? undefined,
+        tone: tone ?? undefined,
+        canvasH,
+      });
   });
 
   function thumbnail(
@@ -143,9 +152,9 @@
   function startDrag(event: PointerEvent) {
     if (!photo || !canvas || event.button !== 0) return;
     const bounds = canvas.getBoundingClientRect();
-    const box = template.photo;
+    const box = layout.photo;
     const x = ((event.clientX - bounds.left) * width) / bounds.width;
-    const y = ((event.clientY - bounds.top) * height) / bounds.height;
+    const y = ((event.clientY - bounds.top) * canvasH) / bounds.height;
     if (x < box.x || x > box.x + box.w || y < box.y || y > box.y + box.h)
       return;
     drag = {
@@ -160,7 +169,7 @@
 
   function moveDrag(event: PointerEvent) {
     if (!drag || drag.id !== event.pointerId || !photo || !canvas) return;
-    const box = template.photo;
+    const box = layout.photo;
     const bounds = canvas.getBoundingClientRect();
     const size = cover(box, photo, crop.zoom);
     const overflowX = (size.w - box.w) / 2;
@@ -173,7 +182,7 @@
     if (overflowY > 0.01)
       crop.y = clamp(
         drag.cropY +
-          ((event.clientY - drag.y) * height) / bounds.height / overflowY,
+          ((event.clientY - drag.y) * canvasH) / bounds.height / overflowY,
       );
   }
 
@@ -184,16 +193,13 @@
   async function exportPost() {
     if (!canvas || !headline.trim()) return;
     exportError = "";
-    const name = "la-canica-" + template.id + ".png";
+    const name = `la-canica-${template.id}-${activeFormat}.png`;
     try {
-      drawPost(
-        canvas,
-        template,
-        headline.trim(),
-        photo,
-        crop,
-        { background: background ?? undefined, tone: tone ?? undefined },
-      );
+      drawPost(canvas, layout, headline.trim(), photo, crop, {
+        background: background ?? undefined,
+        tone: tone ?? undefined,
+        canvasH,
+      });
       const png = canvas.toDataURL("image/png");
       const appleMobile =
         /iPad|iPhone|iPod/.test(navigator.userAgent) ||
@@ -292,6 +298,35 @@
 
   <div class="workspace">
     <section class="controls" aria-label="Editor de publicación">
+      <fieldset>
+        <legend>Formato</legend>
+        <div class="tones">
+          {#each Object.entries(formats) as [id, option] (id)}
+            {@const chosen = activeFormat === id}
+            <label class="tone" class:chosen class:disabled={isBold(template)}>
+              <input
+                class="sr-only"
+                type="radio"
+                name="format"
+                checked={chosen}
+                disabled={isBold(template)}
+                onchange={() => (format = id as Format)}
+              />
+              <span
+                class="format-chip"
+                class:story={id === "historia"}
+                aria-hidden="true"
+              ></span>
+              {option.name}
+              <small>{width}×{option.height}</small>
+            </label>
+          {/each}
+        </div>
+        {#if isBold(template)}
+          <p class="hint">Esta plantilla solo está en formato post.</p>
+        {/if}
+      </fieldset>
+
       <fieldset>
         <legend>Plantilla</legend>
         <div class="templates grid grid-cols-3 gap-2.5">
@@ -450,7 +485,7 @@
     <section class="preview" aria-labelledby="preview-title">
       <div class="preview-header">
         <h2 id="preview-title">Vista previa</h2>
-        <span>1080 × 1350 px</span>
+        <span>{width} × {canvasH} px</span>
       </div>
       <div
         class="stage"
@@ -463,9 +498,10 @@
       >
         <canvas
           class="post"
+          class:story={activeFormat === "historia"}
           bind:this={canvas}
           {width}
-          {height}
+          height={canvasH}
           class:movable={photo !== null}
           onpointerdown={startDrag}
           onpointermove={moveDrag}
@@ -625,6 +661,26 @@
   .tone:focus-within {
     outline: 2px solid var(--color-celeste-hondo);
     outline-offset: 3px;
+  }
+  .tone small {
+    margin-left: auto;
+    color: var(--color-grafito);
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .tone.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .format-chip {
+    width: 16px;
+    height: 20px;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1.5px var(--color-tinta);
+  }
+  .format-chip.story {
+    width: 12px;
+    height: 22px;
   }
   .tone-chip {
     width: 20px;
@@ -825,6 +881,9 @@
     width: min(100%, 346px);
     height: auto;
     box-shadow: 0 5px 19px #0b122022;
+  }
+  .post.story {
+    width: min(100%, 290px);
   }
   .post.movable {
     cursor: grab;

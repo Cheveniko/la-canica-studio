@@ -1,4 +1,4 @@
-import { type BoldTemplate, boldTemplates, drawBold } from './bold';
+import { type BoldTemplate, boldTemplates, drawBold, isBold } from './bold';
 import {
   type Box,
   type Crop,
@@ -52,6 +52,7 @@ type Statement = Colors & {
   headline: Headline;
   /** Headline area for text-only posts; omit to keep the photo slot */
   textOnly?: Headline;
+  logoY: number;
 };
 export type Template = Classic | Statement | BoldTemplate;
 export type Background = Colors & { id: string; name: string };
@@ -97,40 +98,87 @@ export const templates: Template[] = [
     layout: 'statement', id: 'titular-foto', name: 'Titular + foto', ...backgroundColors('tinta'),
     photo: { x: 0, y: 650, w: width, h: 470 }, photoShape: 'rect',
     headline: { x: PAD, y: 110, w: width - PAD * 2, h: 480, size: 120, weight: 800 },
+    logoY: height - PAD - LOGO_H,
   },
   {
     layout: 'statement', id: 'titular', name: 'Titular', ...backgroundColors('papel'),
     photo: { x: PAD, y: height - PAD - 400, w: 400, h: 400 }, photoShape: 'circle',
     headline: { x: PAD, y: 110, w: width - PAD * 2, h: 700, size: 130, weight: 800 },
     textOnly: { x: PAD, y: 110, w: width - PAD * 2, h: 1000, size: 140, weight: 800 },
+    logoY: height - PAD - LOGO_H,
   },
   ...boldTemplates,
 ];
 
-function drawStatement(ctx: CanvasRenderingContext2D, template: Statement, text: string, image: HTMLImageElement | null, crop: Crop) {
+export type Format = 'post' | 'historia';
+export const formats: Record<Format, { name: string; height: number }> = {
+  post: { name: 'Post', height },
+  historia: { name: 'Historia', height: 1920 },
+};
+
+// Stories keep clear of Instagram's profile bar (top) and reply bar (bottom).
+const STORY_TOP = 200;
+const STORY_BOTTOM = 260;
+const STORY_PHOTO_GROWTH = formats.historia.height - height - STORY_TOP - 200;
+
+/** Template geometry for a format. Bold templates only exist as posts. */
+export function layoutFor(template: Template, format: Format): Template {
+  if (format === 'post' || isBold(template)) return template;
+  const storyH = formats.historia.height;
+  if (template.layout === 'classic') {
+    const shift = STORY_TOP + STORY_PHOTO_GROWTH;
+    return {
+      ...template,
+      mark: { ...template.mark, y: template.mark.y + STORY_TOP },
+      photo: { ...template.photo, y: template.photo.y + STORY_TOP, h: template.photo.h + STORY_PHOTO_GROWTH },
+      headline: { ...template.headline, y: template.headline.y + shift },
+      footer: { ...template.footer, y: template.footer.y + shift },
+    };
+  }
+  const top = 110 + STORY_TOP;
+  const logoY = storyH - STORY_BOTTOM - LOGO_H;
+  if (template.photoShape === 'circle') {
+    return {
+      ...template,
+      photo: { ...template.photo, y: logoY + LOGO_H - template.photo.h },
+      headline: { ...template.headline, y: top, h: 760 },
+      textOnly: template.textOnly && { ...template.textOnly, y: top, h: logoY - 90 - top },
+      logoY,
+    };
+  }
+  return {
+    ...template,
+    headline: { ...template.headline, y: top, h: 560 },
+    photo: { ...template.photo, y: top + 620, h: 560 },
+    logoY,
+  };
+}
+
+function drawStatement(ctx: CanvasRenderingContext2D, template: Statement, text: string, image: HTMLImageElement | null, crop: Crop, canvasH: number) {
   ctx.fillStyle = template.paper;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(0, 0, width, canvasH);
   const textOnly = !image && template.textOnly;
   if (!textOnly) drawPhoto(ctx, template.photo, `${template.ink}1A`, image, crop, { shape: template.photoShape });
   const highlight = template.paper === palette.amarillo ? palette.blanco : palette.amarillo;
   drawHeadline(ctx, textOnly || template.headline, text, { ink: template.ink, hiFill: highlight, hiInk: palette.tinta });
-  drawLogo(ctx, width - PAD - logoWidth(LOGO_H), height - PAD - LOGO_H, LOGO_H, template.logo, template.paper);
+  drawLogo(ctx, width - PAD - logoWidth(LOGO_H), template.logoY, LOGO_H, template.logo, template.paper);
 }
 
-function drawClassic(ctx: CanvasRenderingContext2D, template: Classic, text: string, image: HTMLImageElement | null, crop: Crop) {
+function drawClassic(ctx: CanvasRenderingContext2D, template: Classic, text: string, image: HTMLImageElement | null, crop: Crop, canvasH: number) {
   ctx.fillStyle = template.paper;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(0, 0, width, canvasH);
   drawPhoto(ctx, template.photo, template.accent, image, crop);
   const { x, y } = template.mark;
   drawLogo(ctx, x, y - 6, 62, template.logo, template.paper);
 
   if (template.label) {
     ctx.fillStyle = template.accent;
-    ctx.fillRect(x, 778, 295, 59);
+    const labelY = template.photo.y + template.photo.h + 43;
+    ctx.fillRect(x, labelY, 295, 59);
     ctx.fillStyle = palette.tinta;
     ctx.textBaseline = 'middle';
     ctx.font = font(800, 30);
-    ctx.fillText(template.label, x + 18, 808);
+    ctx.fillText(template.label, x + 18, labelY + 30);
   }
 
   drawHeadline(ctx, template.headline, text, { ink: template.ink, hiFill: palette.amarillo, hiInk: palette.tinta });
@@ -142,15 +190,16 @@ function drawClassic(ctx: CanvasRenderingContext2D, template: Classic, text: str
   ctx.fillText('@lacanica.ec', footer.x, footer.y + 15);
 }
 
-type Options = { background?: Background; tone?: Tone };
+type Options = { background?: Background; tone?: Tone; canvasH?: number };
 
-export function drawPost(canvas: HTMLCanvasElement, template: Template, text: string, image: HTMLImageElement | null, crop: Crop, { background, tone }: Options = {}) {
+/** `template` must already be laid out for the format (see `layoutFor`). */
+export function drawPost(canvas: HTMLCanvasElement, template: Template, text: string, image: HTMLImageElement | null, crop: Crop, { background, tone, canvasH = height }: Options = {}) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   if (template.layout === 'statement') {
-    drawStatement(ctx, background ? { ...template, ...colorsOf(background) } : template, text, image, crop);
+    drawStatement(ctx, background ? { ...template, ...colorsOf(background) } : template, text, image, crop, canvasH);
   } else if (template.layout === 'classic') {
-    drawClassic(ctx, tone ? { ...template, ...template.tones[tone] } : template, text, image, crop);
+    drawClassic(ctx, tone ? { ...template, ...template.tones[tone] } : template, text, image, crop, canvasH);
   } else {
     drawBold(ctx, template, text, image, crop);
   }
