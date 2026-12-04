@@ -30,7 +30,20 @@
   } | null = null;
   const template = $derived(templates[selected]);
 
+  // Canvas text only uses a web font once it is loaded, so load it up front and redraw.
+  const fontsLoaded =
+    typeof document === "undefined"
+      ? Promise.resolve()
+      : Promise.all(
+          ["600", "700", "800"].map((w) =>
+            document.fonts.load(`${w} 40px "Schibsted Grotesk"`),
+          ),
+        ).then(() => undefined, () => undefined);
+  let fontsReady = $state(false);
+  fontsLoaded.then(() => (fontsReady = true));
+
   $effect(() => {
+    void fontsReady;
     if (canvas)
       drawPost(
         canvas,
@@ -47,7 +60,10 @@
   ) {
     const context = node.getContext("2d");
     context?.scale(node.width / width, node.height / height);
-    drawPost(node, option, sampleHeadline, null, { x: 0, y: 0, zoom: 1 });
+    const draw = () =>
+      drawPost(node, option, sampleHeadline, null, { x: 0, y: 0, zoom: 1 });
+    draw();
+    fontsLoaded.then(draw);
   }
 
   function resetCrop() {
@@ -174,7 +190,24 @@
 <header class="top">
   <div class="shell bar">
     <div class="brand">
-      <span class="marble" aria-hidden="true"></span><strong>La Canica</strong
+      <svg class="marble" viewBox="0 0 100 100" aria-hidden="true"
+        ><mask id="brand-marble"
+          ><circle cx="50" cy="50" r="50" fill="white" /><path
+            d="M-5 50C28 26 62 66 105 40C62 86 28 38 -5 50Z"
+            fill="black"
+          /><circle cx="70" cy="24" r="5" fill="black" /><circle
+            cx="80"
+            cy="33"
+            r="2.8"
+            fill="black"
+          /><circle cx="26" cy="76" r="3.5" fill="black" /></mask
+        ><rect
+          width="100"
+          height="100"
+          fill="var(--color-celeste)"
+          mask="url(#brand-marble)"
+        /></svg
+      ><strong>La Canica</strong
       ><span class="brand-divider"></span><span>Studio</span>
     </div>
     <span class="account">@lacanica.ec</span>
@@ -336,7 +369,7 @@
     margin-inline: auto;
   }
   .top {
-    border-bottom: 1px solid #dddcd2;
+    border-bottom: 1px solid var(--color-linea);
   }
   .bar {
     height: 64px;
@@ -349,39 +382,28 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    color: #52564a;
+    color: var(--color-grafito);
     font-size: 14px;
   }
   .brand strong {
-    color: #22251d;
+    color: var(--color-tinta);
     font-size: 17px;
     letter-spacing: -0.045em;
   }
   .marble {
     width: 26px;
     height: 26px;
-    border-radius: 50%;
-    background: #333b23;
-    position: relative;
-    overflow: hidden;
-  }
-  .marble::after {
-    position: absolute;
-    content: "";
-    inset: 10px -1px;
-    background: #dfe6a0;
-    border-radius: 100%;
-    transform: rotate(-35deg);
+    flex: none;
   }
   .brand-divider {
     height: 16px;
     width: 1px;
-    background: #cccec0;
+    background: var(--color-linea);
   }
   .account,
   .preview-header span,
   .label-row span {
-    color: #5d6153;
+    color: var(--color-grafito);
     font-size: 12px;
     white-space: nowrap;
   }
@@ -392,10 +414,10 @@
     margin-bottom: 24px;
   }
   h1 {
-    font:
-      bold clamp(34px, 5vw, 58px) / 1.02 Georgia,
-      serif;
-    letter-spacing: -0.055em;
+    font-size: clamp(34px, 5vw, 58px);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.04em;
     margin: 0;
   }
   .workspace {
@@ -431,20 +453,20 @@
     justify-items: center;
     gap: 6px;
     padding: 8px 3px 7px;
-    border: 1px solid #d9dacd;
+    border: 1px solid var(--color-linea);
     border-radius: 8px;
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
-    background: #fbfaf6;
+    background: var(--color-blanco);
   }
   .choice.chosen {
-    background: #eaeccd;
-    border-color: #6a7544;
+    background: var(--color-celeste-vidrio);
+    border-color: var(--color-celeste-hondo);
   }
   .choice:focus-within,
   .upload:focus-within {
-    outline: 2px solid #526323;
+    outline: 2px solid var(--color-celeste-hondo);
     outline-offset: 3px;
   }
   .thumbnail {
@@ -452,7 +474,7 @@
     width: 40px;
     height: 50px;
     border-radius: 2px;
-    box-shadow: 0 0 0 1px #22251d20;
+    box-shadow: 0 0 0 1px #0b122020;
   }
   .label-row {
     display: flex;
@@ -468,16 +490,16 @@
     display: block;
     width: 100%;
     padding: 11px 12px;
-    border: 1px solid #d9dacd;
+    border: 1px solid var(--color-linea);
     border-radius: 8px;
-    background: #fbfaf6;
+    background: var(--color-blanco);
     color: inherit;
     font-size: 16px;
     resize: vertical;
     min-height: 74px;
   }
   textarea::placeholder {
-    color: #686c5e;
+    color: var(--color-grafito);
   }
   .upload {
     display: flex;
@@ -485,14 +507,14 @@
     gap: 11px;
     min-height: 62px;
     padding: 8px 11px;
-    border: 1px dashed #969c85;
+    border: 1px dashed var(--color-grafito);
     border-radius: 8px;
     cursor: pointer;
   }
   .plus {
     display: grid;
     place-items: center;
-    background: #e6e8d7;
+    background: var(--color-celeste-vidrio);
     border-radius: 6px;
     width: 34px;
     height: 34px;
@@ -512,7 +534,7 @@
     font-size: 13px;
   }
   .file-text small {
-    color: #5d6153;
+    color: var(--color-grafito);
     font-size: 11px;
     margin-top: 2px;
   }
@@ -524,7 +546,7 @@
   .crop input {
     width: 100%;
     min-height: 26px;
-    accent-color: #526323;
+    accent-color: var(--color-celeste-hondo);
   }
   .reset {
     min-height: 36px;
@@ -532,17 +554,17 @@
     font-size: 12px;
   }
   .error {
-    color: #962a20;
+    color: var(--color-error);
     font-size: 13px;
   }
   .export-error {
     padding: 0 15px 12px;
   }
   .preview {
-    border: 1px solid #d9dacd;
+    border: 1px solid var(--color-linea);
     border-radius: 12px;
     overflow: hidden;
-    background: #fbfaf6;
+    background: var(--color-blanco);
   }
   .preview-header,
   .preview-footer {
@@ -555,13 +577,13 @@
     display: grid;
     place-items: center;
     padding: 17px;
-    background: #e9e8df;
+    background: var(--color-papel);
   }
   .post {
     display: block;
     width: min(100%, 346px);
     height: auto;
-    box-shadow: 0 5px 19px #292d1c22;
+    box-shadow: 0 5px 19px #0b122022;
   }
   .post.movable {
     cursor: grab;
@@ -572,7 +594,7 @@
   }
   .download {
     width: 100%;
-    background: #31391f;
+    background: var(--color-celeste-hondo);
     color: #fff;
     border: 1px solid transparent;
     min-height: 44px;
@@ -586,8 +608,8 @@
     margin-right: 5px;
   }
   .download:disabled {
-    color: #515645;
-    background: #e7e8dc;
+    color: var(--color-grafito);
+    background: var(--color-linea);
   }
   @media (min-width: 760px) {
     .shell {

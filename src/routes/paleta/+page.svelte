@@ -76,9 +76,6 @@
 
 <svelte:head>
   <title>Paleta · La Canica</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
-  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet" />
 </svelte:head>
 
 {#snippet marble(color: string, id: string, detail: Detail = 'full')}

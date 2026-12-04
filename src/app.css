@@ -1,11 +1,46 @@
 @import 'tailwindcss';
 
+/* Schibsted Grotesk (variable 400–900), self-hosted. License: static/fonts/OFL.txt */
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  src: url('/fonts/schibsted-grotesk-latin.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* La Canica palette. Also exposed as Tailwind colors (bg-celeste, text-tinta…). */
+@theme {
+  --font-sans: 'Schibsted Grotesk', system-ui, sans-serif;
+
+  /* Marca */
+  --color-celeste: #3ba8f5;
+  --color-celeste-hondo: #0b6fb8;
+  --color-celeste-vidrio: #dceffe;
+
+  /* Neutros */
+  --color-tinta: #0b1220;
+  --color-grafito: #5b6472;
+  --color-linea: #e4e7ec;
+  --color-papel: #f6f4ef;
+  --color-blanco: #ffffff;
+
+  /* Fondos de post */
+  --color-amarillo: #ffd23f;
+  --color-coral: #ff5a4e;
+  --color-lima: #c8f169;
+  --color-rosa: #ffb8cb;
+
+  /* Estados */
+  --color-error: #c8322a;
+}
+
 :root {
-  font-family: system-ui, sans-serif;
-  color: #22251d;
-  background: #f5f4ef;
+  font-family: var(--font-sans);
+  color: var(--color-tinta);
+  background: var(--color-papel);
   font-synthesis: none;
 }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
-:focus-visible { outline: 2px solid #526323; outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--color-celeste-hondo); outline-offset: 3px; }
