@@ -90,12 +90,6 @@ export const templates: Template[] = [
     photo: { x: PAD, y: 650, w: width - PAD * 2, h: 470 }, photoShape: 'rounded',
     headline: { x: PAD, y: 110, w: width - PAD * 2, h: 480, size: 120, weight: 800 },
   },
-  {
-    layout: 'classic', id: 'minimal', name: 'Celeste', paper: palette.celeste, ink: palette.tinta, accent: palette.celesteVidrio, logo: palette.tinta,
-    photo: { x: 86, y: 165, w: 908, h: 710 },
-    headline: { x: 86, y: 925, w: 908, h: 290, size: 94, weight: 700 },
-    mark: { x: 86, y: 51 }, footer: { x: 86, y: 1262 }
-  },
   ...boldTemplates,
 ];
 
