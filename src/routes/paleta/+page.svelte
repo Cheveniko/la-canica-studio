@@ -24,12 +24,12 @@
   // Post backgrounds with the logo color that goes on top and a suggested news section.
   const posts = [
     { name: 'Celeste', hex: SKY, logo: INK, text: INK, section: 'Portada', headline: 'Quito declara el frío como patrimonio cultural' },
-    { name: 'Tinta', hex: INK, logo: SKY, text: WHITE, section: 'Política', headline: 'Asamblea aprueba ley que prohíbe los lunes' },
+    { name: 'Tinta', hex: INK, logo: WHITE, text: WHITE, section: 'Política', headline: 'Asamblea aprueba ley que prohíbe los lunes' },
     { name: 'Amarillo', hex: '#FFD23F', logo: INK, text: INK, section: 'Exclusiva', headline: 'Bus de la ecovía llega a tiempo; expertos piden calma' },
     { name: 'Coral', hex: '#FF5A4E', logo: INK, text: INK, section: 'Última hora', headline: 'Ministerio confirma que el bache de tu cuadra ya tiene cédula' },
     { name: 'Lima', hex: '#C8F169', logo: INK, text: INK, section: 'Farándula', headline: 'Hallan a quiteño que no tiene un pana en Guayaquil' },
     { name: 'Rosa', hex: '#FFB8CB', logo: INK, text: INK, section: 'Sociedad', headline: 'Encuesta: 9 de cada 10 ecuatorianos llegan "ya mismito"' },
-    { name: 'Papel', hex: '#F6F4EF', logo: DEEP, text: INK, section: 'Opinión', headline: 'Ecuatoriano dice "ya mismo" y lo cumple: científicos investigan' },
+    { name: 'Papel', hex: '#F6F4EF', logo: INK, text: INK, section: 'Opinión', headline: 'Ecuatoriano dice "ya mismo" y lo cumple: científicos investigan' },
   ];
 
   const luminance = (hex: string) => {

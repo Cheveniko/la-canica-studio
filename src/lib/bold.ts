@@ -109,7 +109,7 @@ const extra: Draw = (ctx, t, text, image, crop) => {
   ctx.textBaseline = 'alphabetic';
   ctx.font = font(900, 104);
   ctx.fillText('¡EXTRA!', 48, 102);
-  drawLogo(ctx, width - 56 - logoWidth(42), 41, 42, palette.celeste, palette.tinta);
+  drawLogo(ctx, width - 56 - logoWidth(42), 41, 42, palette.blanco, palette.tinta);
 
   const { date } = today();
   ctx.fillStyle = palette.tinta;
@@ -293,7 +293,7 @@ const bulletin: Draw = (ctx, t, text, image, crop) => {
   ctx.arc(cx, cy, 50, 0, Math.PI * 2);
   ctx.stroke();
   sealText(ctx, cx, cy, 62, 'REPÚBLICA DE LA CANICA ★ NOTICIAS ★ ');
-  drawMarble(ctx, cx - 38, cy - 38, 76, palette.celesteHondo, palette.blanco);
+  drawMarble(ctx, cx - 38, cy - 38, 76, palette.tinta, palette.blanco);
 
   ctx.fillStyle = palette.tinta;
   ctx.font = font(800, 30);
