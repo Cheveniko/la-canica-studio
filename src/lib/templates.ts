@@ -53,12 +53,12 @@ export type Template = Classic | Statement | BoldTemplate;
 export type Background = Colors & { id: string; name: string };
 
 export const backgrounds: Background[] = [
+  { id: 'papel', name: 'Papel', paper: palette.papel, ink: palette.tinta, logo: palette.celesteHondo },
   { id: 'tinta', name: 'Tinta', paper: palette.tinta, ink: palette.blanco, logo: palette.blanco },
   { id: 'amarillo', name: 'Amarillo', paper: palette.amarillo, ink: palette.tinta, logo: palette.tinta },
   { id: 'coral', name: 'Coral', paper: palette.coral, ink: palette.tinta, logo: palette.tinta },
   { id: 'lima', name: 'Lima', paper: palette.lima, ink: palette.tinta, logo: palette.tinta },
   { id: 'rosa', name: 'Rosa', paper: palette.rosa, ink: palette.tinta, logo: palette.tinta },
-  { id: 'papel', name: 'Papel', paper: palette.papel, ink: palette.tinta, logo: palette.celesteHondo },
   { id: 'celeste', name: 'Celeste', paper: palette.celeste, ink: palette.tinta, logo: palette.tinta },
 ];
 
