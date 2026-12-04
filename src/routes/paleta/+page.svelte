@@ -23,7 +23,7 @@
 
   // Post backgrounds with the logo color that goes on top and a suggested news section.
   const posts = [
-    { name: 'Celeste', hex: SKY, logo: INK, text: INK, section: 'Portada', headline: 'Quito declara el frío como patrimonio cultural' },
+    { name: 'Celeste', hex: SKY, logo: WHITE, text: WHITE, section: 'Portada', headline: 'Quito declara el frío como patrimonio cultural' },
     { name: 'Tinta', hex: INK, logo: SKY, text: WHITE, section: 'Política', headline: 'Asamblea aprueba ley que prohíbe los lunes' },
     { name: 'Amarillo', hex: '#FFD23F', logo: INK, text: INK, section: 'Exclusiva', headline: 'Bus de la ecovía llega a tiempo; expertos piden calma' },
     { name: 'Coral', hex: '#FF5A4E', logo: INK, text: INK, section: 'Última hora', headline: 'Ministerio confirma que el bache de tu cuadra ya tiene cédula' },
