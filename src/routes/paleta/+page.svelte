@@ -57,6 +57,21 @@
   const wm = wordmarks.schibsted;
   const gap = 22;
   const LENS = 'M-5 50C28 26 62 66 105 40C62 86 28 38 -5 50Z';
+
+  type Detail = 'full' | 'simple' | 'none';
+  const details: { key: Detail; name: string }[] = [
+    { key: 'full', name: 'Completa' },
+    { key: 'simple', name: 'Una burbuja' },
+    { key: 'none', name: 'Sin burbujas' },
+  ];
+  const igModes = [
+    { name: 'IG modo claro', bg: '#FFFFFF', fg: '#0B1220', muted: '#737373', line: '#DBDBDB' },
+    { name: 'IG modo oscuro', bg: '#000000', fg: '#F5F5F5', muted: '#A8A8A8', line: '#262626' },
+  ];
+  const tabModes = [
+    { name: 'Pestaña clara', bar: '#DEE1E6', tab: '#FFFFFF', fg: '#1F1F1F' },
+    { name: 'Pestaña oscura', bar: '#202124', tab: '#35363A', fg: '#E8EAED' },
+  ];
 </script>
 
 <svelte:head>
@@ -66,13 +81,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet" />
 </svelte:head>
 
-{#snippet marble(color: string, id: string)}
+{#snippet marble(color: string, id: string, detail: Detail = 'full')}
   <mask id="b-{id}">
     <circle cx="50" cy="50" r="50" fill="white" />
     <path d={LENS} fill="black" />
-    <circle cx="70" cy="24" r="5" fill="black" />
-    <circle cx="80" cy="33" r="2.8" fill="black" />
-    <circle cx="26" cy="76" r="3.5" fill="black" />
+    {#if detail !== 'none'}<circle cx="70" cy="24" r={detail === 'simple' ? 7 : 5} fill="black" />{/if}
+    {#if detail === 'full'}
+      <circle cx="80" cy="33" r="2.8" fill="black" />
+      <circle cx="26" cy="76" r="3.5" fill="black" />
+    {/if}
   </mask>
   <rect width="100" height="100" fill={color} mask="url(#b-{id})" />
 {/snippet}
@@ -138,6 +155,67 @@
         <figcaption>{a.n}</figcaption>
       </figure>
     {/each}
+  </section>
+
+  <h2>Avatar de IG · canica a sangre</h2>
+  <p class="lead">La bola llena todo el avatar; la ola y las burbujas recortadas dejan ver blanco.</p>
+  <section class="ig">
+    {#each igModes as m, mi}
+      <div class="ig-screen" style:background={m.bg} style:color={m.fg}>
+        <span class="ig-label" style:color={m.muted}>{m.name}</span>
+        <div class="ig-profile">
+          <div class="ig-avatar" style:width="86px">
+            <svg viewBox="0 0 100 100">{@render marble(SKY, `ig-${mi}-big`)}</svg>
+          </div>
+          <div>
+            <strong>lacanica.ec</strong>
+            <span style:color={m.muted}>Noticias que no pasaron, pero podrían.</span>
+          </div>
+        </div>
+        <div class="ig-stories" style:border-color={m.line}>
+          {#each [56, 32, 24] as size}
+            <div class="ig-small">
+              <div class="ig-avatar" style:width="{size}px">
+                <svg viewBox="0 0 100 100">{@render marble(SKY, `ig-${mi}-${size}`)}</svg>
+              </div>
+              <span style:color={m.muted}>{size}px</span>
+            </div>
+          {/each}
+          <p class="ig-comment">
+            <span class="ig-avatar" style:width="24px"><svg viewBox="0 0 100 100">{@render marble(SKY, `ig-${mi}-c`)}</svg></span>
+            <span><strong>lacanica.ec</strong> <span style:color={m.muted}>confirmado por fuentes que no existen</span></span>
+          </p>
+        </div>
+      </div>
+    {/each}
+  </section>
+
+  <h2>Favicon</h2>
+  <p class="lead">Fondo transparente, solo la bola. A 16 px las burbujas chicas se pierden, por eso hay versiones simplificadas.</p>
+  <section class="favicons">
+    {#each tabModes as t, ti}
+      <div class="browser" style:background={t.bar}>
+        <span class="tab-label" style:color={t.fg}>{t.name}</span>
+        {#each details as d}
+          <div class="tab" style:background={t.tab} style:color={t.fg}>
+            <svg viewBox="0 0 100 100" width="16" height="16">{@render marble(SKY, `tab-${ti}-${d.key}`, d.key)}</svg>
+            <span>La Canica · {d.name}</span>
+          </div>
+        {/each}
+      </div>
+    {/each}
+    <div class="fav-sizes">
+      {#each details as d}
+        <figure>
+          <div class="fav-row">
+            {#each [48, 32, 16] as size}
+              <svg viewBox="0 0 100 100" width={size} height={size}>{@render marble(SKY, `fs-${d.key}-${size}`, d.key)}</svg>
+            {/each}
+          </div>
+          <figcaption>{d.name}</figcaption>
+        </figure>
+      {/each}
+    </div>
   </section>
 
   <h2>Contraste del logo</h2>
@@ -316,6 +394,116 @@
     width: 62%;
   }
   .avatars figcaption {
+    font-size: 12px;
+    color: #5b6472;
+  }
+  .ig {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .ig-screen {
+    padding: 16px 18px 20px;
+    border-radius: 16px;
+    box-shadow: inset 0 0 0 1px #0b122014;
+    font-family: system-ui, sans-serif;
+  }
+  .ig-label {
+    font-size: 11px;
+  }
+  .ig-profile {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 12px;
+    font-size: 14px;
+  }
+  .ig-profile > div:last-child {
+    display: grid;
+    gap: 2px;
+  }
+  .ig-profile span {
+    font-size: 13px;
+  }
+  .ig-avatar {
+    display: inline-block;
+    flex: none;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #fff;
+    vertical-align: middle;
+  }
+  .ig-avatar svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ig-stories {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 18px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid;
+  }
+  .ig-small {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    font-size: 10px;
+  }
+  .ig-comment {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    font-size: 13px;
+  }
+  .favicons {
+    display: grid;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .browser {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 10px 0;
+    border-radius: 12px 12px 0 0;
+    font-family: system-ui, sans-serif;
+  }
+  .tab-label {
+    width: 100%;
+    font-size: 11px;
+    opacity: 0.7;
+  }
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border-radius: 9px 9px 0 0;
+    font-size: 12px;
+  }
+  .tab svg {
+    flex: none;
+  }
+  .fav-sizes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+    margin-top: 6px;
+  }
+  .fav-row {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+  }
+  .fav-sizes figcaption {
     font-size: 12px;
     color: #5b6472;
   }
