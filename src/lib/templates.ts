@@ -96,7 +96,7 @@ export const templates: Template[] = [
   },
   {
     layout: 'statement', id: 'titular-foto', name: 'Titular + foto', ...backgroundColors('tinta'),
-    photo: { x: 0, y: 650, w: width, h: 470 }, photoShape: 'rect',
+    photo: { x: PAD, y: 650, w: width - PAD * 2, h: 470 }, photoShape: 'rect',
     headline: { x: PAD, y: 110, w: width - PAD * 2, h: 480, size: 120, weight: 800 },
     logoY: height - PAD - LOGO_H,
   },
