@@ -4,7 +4,6 @@ import {
   type Crop,
   drawHeadline,
   drawLogo,
-  drawMarble,
   drawPhoto,
   font,
   height,
@@ -170,6 +169,12 @@ function drawStatement(ctx: CanvasRenderingContext2D, template: Statement, text:
   const highlight = template.paper === palette.amarillo ? palette.blanco : palette.amarillo;
   drawHeadline(ctx, textOnly || template.headline, text, { ink: template.ink, hiFill: highlight, hiInk: palette.tinta });
   drawLogo(ctx, width - PAD - logoWidth(LOGO_H), template.logoY, LOGO_H, template.logo, template.paper);
+  ctx.fillStyle = template.ink;
+  ctx.font = font(500, 26);
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(shortDate(), width - PAD, template.logoY - 22);
+  ctx.textAlign = 'left';
 }
 
 function drawClassic(ctx: CanvasRenderingContext2D, template: Classic, text: string, image: HTMLImageElement | null, crop: Crop, canvasH: number) {
@@ -196,12 +201,10 @@ function drawClassic(ctx: CanvasRenderingContext2D, template: Classic, text: str
   ctx.textBaseline = 'middle';
   ctx.font = font(600, 26);
   if (template.footerLogo) {
-    // Social-style signature: the marble works as the avatar next to the handle.
     const mid = footer.y + 15;
-    const marble = 36;
-    drawMarble(ctx, footer.x, mid - marble / 2, marble, template.logo, template.paper);
+    const logo = 34;
+    drawLogo(ctx, footer.x, mid - logo / 2, logo, template.logo, template.paper);
     ctx.fillStyle = template.ink;
-    ctx.fillText('@lacanica.ec', footer.x + marble + 12, mid);
     ctx.font = font(500, 26);
     ctx.textAlign = 'right';
     ctx.fillText(shortDate(), width - footer.x, mid);
