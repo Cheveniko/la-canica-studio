@@ -71,12 +71,40 @@
     crop = { x: 0, y: 0, zoom: 1 };
   }
 
-  async function loadPhoto(event: Event) {
+  let dragging = $state(false);
+
+  function loadPhoto(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     input.value = "";
-    if (!file) return;
+    if (file) openPhoto(file);
+  }
 
+  function dragOver(event: DragEvent) {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    dragging = true;
+  }
+
+  function dragLeave(event: DragEvent) {
+    const zone = event.currentTarget as HTMLElement;
+    if (!zone.contains(event.relatedTarget as Node | null)) dragging = false;
+  }
+
+  function dropPhoto(event: DragEvent) {
+    event.preventDefault();
+    dragging = false;
+    const file = event.dataTransfer?.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      photoError = "Ese archivo no es una imagen. Prueba con JPG, PNG o WebP.";
+      return;
+    }
+    openPhoto(file);
+  }
+
+  async function openPhoto(file: File) {
     const selection = ++pendingPhoto;
     const url = URL.createObjectURL(file);
     const image = new Image();
@@ -263,7 +291,13 @@
 
       <div class="field">
         <span class="field-title">Fotografía</span>
-        <label class="upload">
+        <label
+          class="upload"
+          class:dragging
+          ondragover={dragOver}
+          ondragleave={dragLeave}
+          ondrop={dropPhoto}
+        >
           <input
             class="sr-only"
             type="file"
@@ -274,7 +308,11 @@
           <span class="file-text"
             ><strong>{photo ? "Cambiar foto" : "Seleccionar foto"}</strong
             ><small
-              >{loading ? "Abriendo…" : filename || "Desde tu galería"}</small
+              >{loading
+                ? "Abriendo…"
+                : dragging
+                  ? "Suelta la foto aquí"
+                  : filename || "Desde tu galería o arrastra una foto"}</small
             ></span
           >
         </label>
@@ -329,7 +367,15 @@
         <h2 id="preview-title">Vista previa</h2>
         <span>1080 × 1350 px</span>
       </div>
-      <div class="stage">
+      <div
+        class="stage"
+        class:dragging
+        ondragover={dragOver}
+        ondragleave={dragLeave}
+        ondrop={dropPhoto}
+        role="region"
+        aria-label="Vista previa: suelta una foto para usarla"
+      >
         <canvas
           class="post"
           bind:this={canvas}
@@ -511,6 +557,11 @@
     border-radius: 8px;
     cursor: pointer;
   }
+  .upload.dragging {
+    border-style: solid;
+    border-color: var(--color-celeste-hondo);
+    background: var(--color-celeste-vidrio);
+  }
   .plus {
     display: grid;
     place-items: center;
@@ -578,6 +629,10 @@
     place-items: center;
     padding: 17px;
     background: var(--color-papel);
+  }
+  .stage.dragging {
+    background: var(--color-celeste-vidrio);
+    box-shadow: inset 0 0 0 2px var(--color-celeste-hondo);
   }
   .post {
     display: block;
