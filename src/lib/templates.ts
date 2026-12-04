@@ -43,7 +43,7 @@ type Statement = Colors & {
   id: string;
   name: string;
   photo: Box;
-  photoShape: 'circle' | 'rounded';
+  photoShape: 'circle' | 'rect';
   /** Headline area when the post has a photo */
   headline: Headline;
   /** Headline area for text-only posts; omit to keep the photo slot */
@@ -70,7 +70,7 @@ const LOGO_H = 56;
 export const templates: Template[] = [
   {
     layout: 'classic', id: 'editorial', name: 'Editorial', paper: palette.papel, ink: palette.tinta, accent: palette.celesteVidrio, logo: palette.celesteHondo,
-    photo: { x: 56, y: 156, w: 968, h: 570 },
+    photo: { x: 0, y: 156, w: width, h: 570 },
     headline: { x: 56, y: 790, w: 968, h: 425, size: 124, weight: 800 },
     mark: { x: 56, y: 51 }, footer: { x: 56, y: 1262 }
   },
@@ -82,7 +82,7 @@ export const templates: Template[] = [
   },
   {
     layout: 'statement', id: 'titular-foto', name: 'Titular + foto', ...backgroundColors('tinta'),
-    photo: { x: PAD, y: 650, w: width - PAD * 2, h: 470 }, photoShape: 'rounded',
+    photo: { x: 0, y: 650, w: width, h: 470 }, photoShape: 'rect',
     headline: { x: PAD, y: 110, w: width - PAD * 2, h: 480, size: 120, weight: 800 },
   },
   {
