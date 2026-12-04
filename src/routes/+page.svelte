@@ -5,12 +5,13 @@
     cover,
     drawPost,
     headlineLimit,
+    isBold,
     height,
     sampleHeadline,
     templates,
     width,
   } from "$lib/templates";
-  import type { Background, Crop } from "$lib/templates";
+  import type { Background, Crop, Template } from "$lib/templates";
 
   let selected = $state(0);
   let headline = $state("");
@@ -30,6 +31,8 @@
     cropY: number;
   } | null = null;
   const template = $derived(templates[selected]);
+  const mainTemplates = templates.filter((t) => !isBold(t));
+  const moreTemplates = templates.filter(isBold);
   let background = $state<Background | null>(null);
   const activeBackground = $derived(
     background ?? backgrounds.find((b) => b.paper === template.paper),
@@ -220,6 +223,28 @@
   }
 </script>
 
+{#snippet choice(option: Template)}
+  {@const index = templates.indexOf(option)}
+  <label class="choice" class:chosen={selected === index}>
+    <input
+      class="sr-only"
+      type="radio"
+      name="template"
+      value={index}
+      bind:group={selected}
+    />
+    <canvas
+      class="thumbnail"
+      width="80"
+      height="100"
+      use:thumbnail={option}
+      aria-hidden="true"
+      style:background={option.paper}
+    ></canvas>
+    <span>{option.name}</span>
+  </label>
+{/snippet}
+
 <svelte:head>
   <title>La Canica Studio</title>
   <meta
@@ -265,27 +290,18 @@
       <fieldset>
         <legend>Plantilla</legend>
         <div class="templates grid grid-cols-3 gap-2.5">
-          {#each templates as option, index (option.id)}
-            <label class="choice" class:chosen={selected === index}>
-              <input
-                class="sr-only"
-                type="radio"
-                name="template"
-                value={index}
-                bind:group={selected}
-              />
-              <canvas
-                class="thumbnail"
-                width="80"
-                height="100"
-                use:thumbnail={option}
-                aria-hidden="true"
-                style:background={option.paper}
-              ></canvas>
-              <span>{option.name}</span>
-            </label>
+          {#each mainTemplates as option (option.id)}
+            {@render choice(option)}
           {/each}
         </div>
+        <details class="more" open={isBold(template)}>
+          <summary>Más plantillas</summary>
+          <div class="templates grid grid-cols-3 gap-2.5">
+            {#each moreTemplates as option (option.id)}
+              {@render choice(option)}
+            {/each}
+          </div>
+        </details>
       </fieldset>
 
       {#if template.layout === "statement"}
@@ -588,6 +604,35 @@
   .swatch:focus-within span {
     outline: 2px solid var(--color-celeste-hondo);
     outline-offset: 5px;
+  }
+  .more {
+    margin-top: 10px;
+  }
+  .more summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    color: var(--color-grafito);
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    list-style: none;
+  }
+  .more summary::-webkit-details-marker {
+    display: none;
+  }
+  .more summary::before {
+    content: "›";
+    font-size: 18px;
+    line-height: 1;
+    transition: transform 0.15s ease-out;
+  }
+  .more[open] summary::before {
+    transform: rotate(90deg);
+  }
+  .more .templates {
+    margin-top: 6px;
   }
   .thumbnail {
     display: block;

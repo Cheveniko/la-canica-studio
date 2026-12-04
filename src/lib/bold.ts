@@ -16,6 +16,7 @@ import {
 
 type Base = { id: string; name: string; photo: Box; paper: string };
 export type BoldTemplate = Base & { layout: 'tv' | 'extra' | 'clipping' | 'bulletin' };
+export const isBold = (t: { layout: string }): t is BoldTemplate => ['tv', 'extra', 'clipping', 'bulletin'].includes(t.layout);
 
 export const boldTemplates: BoldTemplate[] = [
   { layout: 'tv', id: 'noticiero', name: 'Noticiero', paper: palette.tinta, photo: { x: 0, y: 0, w: width, h: height } },
@@ -292,7 +293,7 @@ const bulletin: Draw = (ctx, t, text, image, crop) => {
   ctx.arc(cx, cy, 50, 0, Math.PI * 2);
   ctx.stroke();
   sealText(ctx, cx, cy, 62, 'REPÚBLICA DE LA CANICA ★ NOTICIAS ★ ');
-  drawMarble(ctx, cx - 38, cy - 38, 76, palette.celeste, palette.blanco);
+  drawMarble(ctx, cx - 38, cy - 38, 76, palette.celesteHondo, palette.blanco);
 
   ctx.fillStyle = palette.tinta;
   ctx.font = font(800, 30);

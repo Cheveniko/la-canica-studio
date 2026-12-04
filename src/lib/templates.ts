@@ -13,6 +13,7 @@ import {
 } from './canvas';
 
 export { clamp, cover, height, palette, width } from './canvas';
+export { isBold } from './bold';
 export type { Box, Crop } from './canvas';
 
 export const sampleHeadline = 'Ecuador inaugura otro lunes sin previo aviso';
@@ -52,7 +53,7 @@ export type Template = Classic | Statement | BoldTemplate;
 export type Background = Colors & { id: string; name: string };
 
 export const backgrounds: Background[] = [
-  { id: 'celeste', name: 'Celeste', paper: palette.celeste, ink: palette.tinta, logo: palette.blanco },
+  { id: 'celeste', name: 'Celeste', paper: palette.celeste, ink: palette.tinta, logo: palette.tinta },
   { id: 'tinta', name: 'Tinta', paper: palette.tinta, ink: palette.blanco, logo: palette.celeste },
   { id: 'amarillo', name: 'Amarillo', paper: palette.amarillo, ink: palette.tinta, logo: palette.tinta },
   { id: 'coral', name: 'Coral', paper: palette.coral, ink: palette.tinta, logo: palette.tinta },
@@ -66,18 +67,6 @@ const PAD = 80;
 const LOGO_H = 56;
 
 export const templates: Template[] = [
-  ...boldTemplates,
-  {
-    layout: 'statement', id: 'titular', name: 'Titular', ...colorsOf(backgrounds[0]),
-    photo: { x: PAD, y: height - PAD - 400, w: 400, h: 400 }, photoShape: 'circle',
-    headline: { x: PAD, y: 110, w: width - PAD * 2, h: 700, size: 130, weight: 800 },
-    textOnly: { x: PAD, y: 110, w: width - PAD * 2, h: 1000, size: 140, weight: 800 },
-  },
-  {
-    layout: 'statement', id: 'titular-foto', name: 'Titular + foto', ...colorsOf(backgrounds[1]),
-    photo: { x: PAD, y: 650, w: width - PAD * 2, h: 470 }, photoShape: 'rounded',
-    headline: { x: PAD, y: 110, w: width - PAD * 2, h: 480, size: 120, weight: 800 },
-  },
   {
     layout: 'classic', id: 'editorial', name: 'Editorial', paper: palette.papel, ink: palette.tinta, accent: palette.celesteVidrio, logo: palette.celesteHondo,
     photo: { x: 56, y: 156, w: 968, h: 570 },
@@ -91,11 +80,23 @@ export const templates: Template[] = [
     label: 'ÚLTIMA HORA', mark: { x: 56, y: 48 }, footer: { x: 56, y: 1262 }
   },
   {
-    layout: 'classic', id: 'minimal', name: 'Celeste', paper: palette.celeste, ink: palette.tinta, accent: palette.celesteVidrio, logo: palette.blanco,
+    layout: 'statement', id: 'titular', name: 'Titular', ...colorsOf(backgrounds[0]),
+    photo: { x: PAD, y: height - PAD - 400, w: 400, h: 400 }, photoShape: 'circle',
+    headline: { x: PAD, y: 110, w: width - PAD * 2, h: 700, size: 130, weight: 800 },
+    textOnly: { x: PAD, y: 110, w: width - PAD * 2, h: 1000, size: 140, weight: 800 },
+  },
+  {
+    layout: 'statement', id: 'titular-foto', name: 'Titular + foto', ...colorsOf(backgrounds[1]),
+    photo: { x: PAD, y: 650, w: width - PAD * 2, h: 470 }, photoShape: 'rounded',
+    headline: { x: PAD, y: 110, w: width - PAD * 2, h: 480, size: 120, weight: 800 },
+  },
+  {
+    layout: 'classic', id: 'minimal', name: 'Celeste', paper: palette.celeste, ink: palette.tinta, accent: palette.celesteVidrio, logo: palette.tinta,
     photo: { x: 86, y: 165, w: 908, h: 710 },
     headline: { x: 86, y: 925, w: 908, h: 290, size: 94, weight: 700 },
     mark: { x: 86, y: 51 }, footer: { x: 86, y: 1262 }
   },
+  ...boldTemplates,
 ];
 
 function drawStatement(ctx: CanvasRenderingContext2D, template: Statement, text: string, image: HTMLImageElement | null, crop: Crop) {
