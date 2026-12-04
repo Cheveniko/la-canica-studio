@@ -74,7 +74,7 @@ export const templates: Template[] = [
     mark: { x: 56, y: 51 }, footer: { x: 56, y: 1262 }
   },
   {
-    layout: 'classic', id: 'breaking', name: 'Última hora', paper: palette.tinta, ink: palette.blanco, accent: palette.coral, logo: palette.celeste,
+    layout: 'classic', id: 'breaking', name: 'Última hora', paper: palette.tinta, ink: palette.blanco, accent: palette.coral, logo: palette.blanco,
     photo: { x: 0, y: 145, w: 1080, h: 590 },
     headline: { x: 56, y: 876, w: 968, h: 335, size: 112, weight: 800 },
     label: 'ÚLTIMA HORA', mark: { x: 56, y: 48 }, footer: { x: 56, y: 1262 }
