@@ -190,16 +190,18 @@
     if (drag?.id === event.pointerId) drag = null;
   }
 
-  function renderPost() {
-    if (!canvas) throw new Error("Canvas not ready");
-    drawPost(canvas, layout, headline.trim(), photo, crop, {
+  function renderPost(target: Format = activeFormat) {
+    const out = document.createElement("canvas");
+    out.width = width;
+    out.height = formats[target].height;
+    drawPost(out, layoutFor(template, target), headline.trim(), photo, crop, {
       background: background ?? undefined,
       tone: tone ?? undefined,
-      canvasH,
+      canvasH: out.height,
     });
     return {
-      png: canvas.toDataURL("image/png"),
-      name: `la-canica-${template.id}-${activeFormat}.png`,
+      png: out.toDataURL("image/png"),
+      name: `la-canica-${template.id}-${target}.png`,
     };
   }
 
@@ -212,12 +214,17 @@
     link.remove();
   }
 
-  function exportPost() {
+  async function exportPost() {
     if (!canvas || !headline.trim()) return;
     exportError = "";
     try {
-      const { png, name } = renderPost();
-      download(png, name);
+      const targets: Format[] = isBold(template) ? ["post"] : ["post", "historia"];
+      for (const [i, target] of targets.entries()) {
+        // Browsers can drop a second download fired in the same instant.
+        if (i) await new Promise((resolve) => setTimeout(resolve, 300));
+        const { png, name } = renderPost(target);
+        download(png, name);
+      }
     } catch {
       exportError = "No se pudo exportar la publicación. Vuelve a intentarlo.";
     }
