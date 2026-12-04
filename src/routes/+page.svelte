@@ -190,46 +190,67 @@
     if (drag?.id === event.pointerId) drag = null;
   }
 
-  async function exportPost() {
+  function renderPost() {
+    if (!canvas) throw new Error("Canvas not ready");
+    drawPost(canvas, layout, headline.trim(), photo, crop, {
+      background: background ?? undefined,
+      tone: tone ?? undefined,
+      canvasH,
+    });
+    return {
+      png: canvas.toDataURL("image/png"),
+      name: `la-canica-${template.id}-${activeFormat}.png`,
+    };
+  }
+
+  function download(png: string, name: string) {
+    const link = document.createElement("a");
+    link.href = png;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
+
+  function exportPost() {
     if (!canvas || !headline.trim()) return;
     exportError = "";
-    const name = `la-canica-${template.id}-${activeFormat}.png`;
     try {
-      drawPost(canvas, layout, headline.trim(), photo, crop, {
-        background: background ?? undefined,
-        tone: tone ?? undefined,
-        canvasH,
-      });
-      const png = canvas.toDataURL("image/png");
-      const appleMobile =
-        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const { png, name } = renderPost();
+      download(png, name);
+    } catch {
+      exportError = "No se pudo exportar la publicación. Vuelve a intentarlo.";
+    }
+  }
 
-      if (appleMobile && navigator.share && navigator.canShare) {
-        const bytes = Uint8Array.from(
-          atob(png.slice(png.indexOf(",") + 1)),
-          (char) => char.charCodeAt(0),
-        );
-        const files = [new File([bytes], name, { type: "image/png" })];
-        if (navigator.canShare({ files })) {
-          try {
-            await navigator.share({ files });
+  // Instagram only appears in the share sheet on phones and tablets, so desktops
+  // download the image and open instagram.com to upload it there.
+  async function postToInstagram() {
+    if (!canvas || !headline.trim()) return;
+    exportError = "";
+    try {
+      const { png, name } = renderPost();
+      const bytes = Uint8Array.from(
+        atob(png.slice(png.indexOf(",") + 1)),
+        (char) => char.charCodeAt(0),
+      );
+      const files = [new File([bytes], name, { type: "image/png" })];
+      const touch = matchMedia("(pointer: coarse)").matches;
+
+      if (touch && navigator.canShare?.({ files })) {
+        try {
+          await navigator.share({ files });
+          return;
+        } catch (reason) {
+          if (reason instanceof DOMException && reason.name === "AbortError")
             return;
-          } catch (reason) {
-            if (reason instanceof DOMException && reason.name === "AbortError")
-              return;
-          }
         }
       }
 
-      const link = document.createElement("a");
-      link.href = png;
-      link.download = name;
-      document.body.append(link);
-      link.click();
-      link.remove();
+      window.open("https://www.instagram.com/", "_blank", "noopener");
+      download(png, name);
     } catch {
-      exportError = "No se pudo exportar la publicación. Vuelve a intentarlo.";
+      exportError = "No se pudo preparar la publicación. Vuelve a intentarlo.";
     }
   }
 </script>
@@ -516,7 +537,15 @@
       <div class="preview-footer">
         <button
           type="button"
-          class="download"
+          class="action primary"
+          onclick={postToInstagram}
+          disabled={!headline.trim() || loading}
+        >
+          Publicar en Instagram
+        </button>
+        <button
+          type="button"
+          class="action"
           onclick={exportPost}
           disabled={!headline.trim() || loading}
         >
@@ -892,24 +921,33 @@
   .post.movable:active {
     cursor: grabbing;
   }
-  .download {
-    width: 100%;
-    background: var(--color-celeste-hondo);
-    color: #fff;
-    border: 1px solid transparent;
+  .preview-footer {
+    gap: 10px;
+  }
+  .action {
+    flex: 1;
+    background: var(--color-blanco);
+    color: var(--color-celeste-hondo);
+    border: 1px solid var(--color-celeste-hondo);
     min-height: 44px;
     padding: 7px 14px;
     border-radius: 7px;
     font-size: 14px;
     font-weight: 700;
   }
-  .download span {
+  .action.primary {
+    background: var(--color-celeste-hondo);
+    color: #fff;
+    border-color: transparent;
+  }
+  .action span {
     font-size: 17px;
     margin-right: 5px;
   }
-  .download:disabled {
+  .action:disabled {
     color: var(--color-grafito);
     background: var(--color-linea);
+    border-color: transparent;
   }
   @media (min-width: 760px) {
     .shell {
