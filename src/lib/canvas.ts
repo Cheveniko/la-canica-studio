@@ -187,34 +187,94 @@ function parse(text: string, upper = false): Word[][] {
   });
 }
 
+/**
+ * A run of words that should stay on one line. If it doesn't fit, it breaks
+ * into `parts` (or into single words as a last resort).
+ */
+type Unit = { words: Word[]; parts?: Unit[] };
+
+// Spanish press style: these words never end a line; they travel with the next one.
+const GLUE = new Set(['a', 'e', 'o', 'u', 'y', 'ni', 'al', 'de', 'del', 'el', 'en', 'la', 'las', 'le', 'les', 'lo', 'los', 'mi', 'por', 'que', 'se', 'su', 'sus', 'tu', 'un', 'una', 'con']);
+
+function toUnits(words: Word[]): Unit[] {
+  const runs: Unit[] = [];
+  for (const word of words) {
+    const last = runs.at(-1);
+    if (last && !word.gap) {
+      last.words.push(word);
+      last.parts?.at(-1)?.words.push(word);
+    } else if (last && word.hi && last.words.at(-1)!.hi) {
+      last.words.push(word);
+      last.parts = [...(last.parts ?? [{ words: last.words.slice(0, -1) }]), { words: [word] }];
+    } else {
+      runs.push({ words: [word] });
+    }
+  }
+  const units: Unit[] = [];
+  for (let i = runs.length - 1; i >= 0; i--) {
+    const run = runs[i];
+    const next = units[0];
+    const glue = next && run.words.length === 1 && !run.words[0].hi && GLUE.has(run.words[0].text.toLocaleLowerCase('es'));
+    if (glue) units[0] = { words: [...run.words, ...next.words], parts: [run, next] };
+    else units.unshift(run);
+  }
+  return units;
+}
+
+function wrap(units: Unit[][], maxW: number, measure: (t: string) => number, space: number) {
+  const lines: Placed[][] = [];
+  let fits = true;
+  for (const paragraph of units) {
+    let line: Placed[] = [];
+    let x = 0;
+    const widthOf = (u: Unit) => u.words.reduce((sum, word, i) => sum + measure(word.text) + (i && word.gap ? space : 0), 0);
+    const place = (u: Unit) => {
+      const uw = widthOf(u);
+      if (uw > maxW && u.parts) return u.parts.forEach(place);
+      if (uw > maxW && u.words.length > 1) return u.words.forEach((word) => place({ words: [word] }));
+      const lead = line.length && u.words[0].gap ? space : 0;
+      if (line.length && x + lead + uw > maxW) {
+        lines.push(line);
+        line = [];
+        x = 0;
+      }
+      if (uw > maxW) fits = false;
+      u.words.forEach((word, i) => {
+        if (line.length && (i > 0 ? word.gap : u.words[0].gap)) x += space;
+        const ww = measure(word.text);
+        line.push({ ...word, x, w: ww });
+        x += ww;
+      });
+    };
+    paragraph.forEach(place);
+    lines.push(line);
+  }
+  return { lines, fits };
+}
+
 export function fitText(ctx: CanvasRenderingContext2D, text: string, w: number, h: number, style: TextStyle): TextLayout {
-  const paragraphs = parse(text, style.upper);
+  const paragraphs = parse(text, style.upper).map(toUnits);
   let size = style.size;
   for (;;) {
     ctx.font = font(style.weight, size);
-    const space = ctx.measureText(' ').width;
-    const lines: Placed[][] = [];
-    let fits = true;
-    for (const words of paragraphs) {
-      let line: Placed[] = [];
-      let x = 0;
-      for (const word of words) {
-        const ww = ctx.measureText(word.text).width;
-        let advance = line.length && word.gap ? space : 0;
-        if (line.length && x + advance + ww > w) {
-          lines.push(line);
-          line = [];
-          x = 0;
-          advance = 0;
-        }
-        if (ww > w) fits = false;
-        line.push({ ...word, x: x + advance, w: ww });
-        x += advance + ww;
-      }
-      lines.push(line);
-    }
+    const widths = new Map<string, number>();
+    const measure = (t: string) => widths.get(t) ?? widths.set(t, ctx.measureText(t).width).get(t)!;
+    const space = measure(' ');
+    let { lines, fits } = wrap(paragraphs, w, measure, space);
     const textHeight = lines.length * size * style.leading;
     if ((fits && textHeight <= h) || size <= (style.min ?? 12)) {
+      // Balance: the narrowest measure that keeps the same number of lines.
+      if (fits && lines.length > 1) {
+        let lo = w * 0.5;
+        let hi = w;
+        while (hi - lo > 4) {
+          const mid = (lo + hi) / 2;
+          const attempt = wrap(paragraphs, mid, measure, space);
+          if (attempt.fits && attempt.lines.length <= lines.length) hi = mid;
+          else lo = mid;
+        }
+        lines = wrap(paragraphs, hi, measure, space).lines;
+      }
       return { lines, size, leading: style.leading, weight: style.weight, height: textHeight };
     }
     size -= 2;
@@ -236,7 +296,7 @@ export function drawText(ctx: CanvasRenderingContext2D, layout: TextLayout, x: n
         if (!line[start].hi) continue;
         let end = start;
         while (end + 1 < line.length && line[end + 1].hi) end++;
-        const left = line[start].x - pad;
+        const left = Math.max(0, line[start].x - pad);
         const right = line[end].x + line[end].w + pad;
         ctx.fillRect(x + left, baseline - size * 0.84, right - left, size * 1.02);
         start = end;
