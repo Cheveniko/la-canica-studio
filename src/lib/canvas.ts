@@ -39,6 +39,12 @@ export function today() {
   return { date, time };
 }
 
+export const shortDate = () =>
+  new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', year: 'numeric' })
+    .format(new Date())
+    .replaceAll('.', '')
+    .replaceAll(' de ', ' ');
+
 // Bubbles marble in a 100x100 box; the cutouts are painted with `hole`.
 const LENS_D = 'M-5 50C28 26 62 66 105 40C62 86 28 38 -5 50Z';
 // Path2D only exists in the browser; build lazily so prerendering works.

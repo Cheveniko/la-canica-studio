@@ -4,11 +4,13 @@ import {
   type Crop,
   drawHeadline,
   drawLogo,
+  drawMarble,
   drawPhoto,
   font,
   height,
   logoWidth,
   palette,
+  shortDate,
   width,
 } from './canvas';
 
@@ -194,9 +196,15 @@ function drawClassic(ctx: CanvasRenderingContext2D, template: Classic, text: str
   ctx.textBaseline = 'middle';
   ctx.font = font(600, 26);
   if (template.footerLogo) {
-    drawLogo(ctx, footer.x, footer.y + 15 - 22, 44, template.logo, template.paper);
+    // Social-style signature: the marble works as the avatar next to the handle.
+    const mid = footer.y + 15;
+    const marble = 36;
+    drawMarble(ctx, footer.x, mid - marble / 2, marble, template.logo, template.paper);
+    ctx.fillStyle = template.ink;
+    ctx.fillText('@lacanica.ec', footer.x + marble + 12, mid);
+    ctx.font = font(500, 26);
     ctx.textAlign = 'right';
-    ctx.fillText('@lacanica.ec', width - footer.x, footer.y + 15);
+    ctx.fillText(shortDate(), width - footer.x, mid);
     ctx.textAlign = 'left';
   } else {
     ctx.fillText('@lacanica.ec', footer.x, footer.y + 15);
