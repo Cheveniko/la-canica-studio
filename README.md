@@ -23,6 +23,8 @@ Conecta el repositorio a un proyecto de Pages. Usa `main` como rama de producci�
 
 ## Uso y plantillas
 
-Elige un diseño, escribe el titular y, si quieres, añade una foto. Ajusta el encuadre con los controles o arrastra la foto en la vista previa. Si Safari en iPhone o iPad abre el menú de compartir al pulsar **Descargar PNG**, elige **Guardar imagen** o **Guardar en Archivos**.
+Elige un diseño, escribe el titular y, si quieres, añade una foto. Ajusta el encuadre con los controles o arrastra la foto en la vista previa.
+
+En el teléfono o la tableta, **Publicar en Instagram** abre el menú de compartir con la imagen lista; elige Instagram y luego Feed o Historias. En la computadora, descarga la imagen y abre instagram.com en otra pestaña para subirla. **Descargar PNG** solo guarda el archivo.
 
 El módulo `src/lib/templates.ts` contiene la paleta, el encuadre, la tipografía y las posiciones de cada diseño, además del dibujo del logo provisional. La vista previa y la exportación usan el mismo lienzo y el mismo renderizador. Para agregar una plantilla, añade su definición a `templates`.
