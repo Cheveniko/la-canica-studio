@@ -53,16 +53,17 @@ export type Template = Classic | Statement | BoldTemplate;
 export type Background = Colors & { id: string; name: string };
 
 export const backgrounds: Background[] = [
-  { id: 'celeste', name: 'Celeste', paper: palette.celeste, ink: palette.tinta, logo: palette.tinta },
   { id: 'tinta', name: 'Tinta', paper: palette.tinta, ink: palette.blanco, logo: palette.blanco },
   { id: 'amarillo', name: 'Amarillo', paper: palette.amarillo, ink: palette.tinta, logo: palette.tinta },
   { id: 'coral', name: 'Coral', paper: palette.coral, ink: palette.tinta, logo: palette.tinta },
   { id: 'lima', name: 'Lima', paper: palette.lima, ink: palette.tinta, logo: palette.tinta },
   { id: 'rosa', name: 'Rosa', paper: palette.rosa, ink: palette.tinta, logo: palette.tinta },
   { id: 'papel', name: 'Papel', paper: palette.papel, ink: palette.tinta, logo: palette.celesteHondo },
+  { id: 'celeste', name: 'Celeste', paper: palette.celeste, ink: palette.tinta, logo: palette.tinta },
 ];
 
 const colorsOf = ({ paper, ink, logo }: Background): Colors => ({ paper, ink, logo });
+const backgroundColors = (id: string) => colorsOf(backgrounds.find((b) => b.id === id)!);
 const PAD = 80;
 const LOGO_H = 56;
 
@@ -80,13 +81,13 @@ export const templates: Template[] = [
     label: 'ÚLTIMA HORA', mark: { x: 56, y: 48 }, footer: { x: 56, y: 1262 }
   },
   {
-    layout: 'statement', id: 'titular', name: 'Titular', ...colorsOf(backgrounds[0]),
+    layout: 'statement', id: 'titular', name: 'Titular', ...backgroundColors('papel'),
     photo: { x: PAD, y: height - PAD - 400, w: 400, h: 400 }, photoShape: 'circle',
     headline: { x: PAD, y: 110, w: width - PAD * 2, h: 700, size: 130, weight: 800 },
     textOnly: { x: PAD, y: 110, w: width - PAD * 2, h: 1000, size: 140, weight: 800 },
   },
   {
-    layout: 'statement', id: 'titular-foto', name: 'Titular + foto', ...colorsOf(backgrounds[1]),
+    layout: 'statement', id: 'titular-foto', name: 'Titular + foto', ...backgroundColors('tinta'),
     photo: { x: PAD, y: 650, w: width - PAD * 2, h: 470 }, photoShape: 'rounded',
     headline: { x: PAD, y: 110, w: width - PAD * 2, h: 480, size: 120, weight: 800 },
   },
