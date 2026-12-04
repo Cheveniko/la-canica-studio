@@ -88,15 +88,15 @@ const breakingTones: Record<Tone, ClassicColors> = {
 export const templates: Template[] = [
   {
     layout: 'classic', id: 'editorial', name: 'Editorial', tones: editorialTones, tone: 'claro', ...editorialTones.claro,
-    photo: { x: 0, y: 156, w: width, h: 570 },
-    headline: { x: 56, y: 790, w: 968, h: 425, size: 124, weight: 800 },
-    mark: { x: 56, y: 51 }, footer: { x: 56, y: 1262 }
+    photo: { x: 0, y: 0, w: width, h: 720 },
+    headline: { x: 56, y: 790, w: 968, h: 420, size: 124, weight: 800 },
+    mark: { x: 56, y: 51 }, footer: { x: 56, y: 1262 }, footerLogo: true
   },
   {
     layout: 'classic', id: 'breaking', name: 'Última hora', tones: breakingTones, tone: 'oscuro', ...breakingTones.oscuro,
-    photo: { x: 0, y: 145, w: 1080, h: 590 },
-    headline: { x: 56, y: 876, w: 968, h: 335, size: 112, weight: 800 },
-    label: 'ÚLTIMA HORA', mark: { x: 56, y: 48 }, footer: { x: 56, y: 1262 }
+    photo: { x: 0, y: 0, w: width, h: 735 },
+    headline: { x: 56, y: 805, w: 968, h: 405, size: 112, weight: 800 },
+    label: 'ÚLTIMA HORA', labelY: 705, mark: { x: 56, y: 48 }, footer: { x: 56, y: 1262 }, footerLogo: true
   },
   {
     layout: 'statement', id: 'titular-foto', name: 'Titular + foto', ...backgroundColors('tinta'),
