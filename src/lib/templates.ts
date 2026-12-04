@@ -26,11 +26,15 @@ type Colors = {
   logo: string;
 };
 type Headline = Box & { size: number; weight: number };
-type Classic = Colors & {
+export type Tone = 'claro' | 'oscuro';
+type ClassicColors = Colors & { accent: string };
+type Classic = ClassicColors & {
   layout: 'classic';
   id: string;
   name: string;
-  accent: string;
+  /** Colors for each tone; the top-level colors are the default tone */
+  tones: Record<Tone, ClassicColors>;
+  tone: Tone;
   photo: Box;
   headline: Headline;
   label?: string;
@@ -67,15 +71,24 @@ const backgroundColors = (id: string) => colorsOf(backgrounds.find((b) => b.id =
 const PAD = 80;
 const LOGO_H = 56;
 
+const editorialTones: Record<Tone, ClassicColors> = {
+  claro: { paper: palette.papel, ink: palette.tinta, accent: palette.celesteVidrio, logo: palette.celesteHondo },
+  oscuro: { paper: palette.tinta, ink: palette.blanco, accent: '#1B2536', logo: palette.blanco },
+};
+const breakingTones: Record<Tone, ClassicColors> = {
+  claro: { paper: palette.blanco, ink: palette.tinta, accent: palette.coral, logo: palette.tinta },
+  oscuro: { paper: palette.tinta, ink: palette.blanco, accent: palette.coral, logo: palette.blanco },
+};
+
 export const templates: Template[] = [
   {
-    layout: 'classic', id: 'editorial', name: 'Editorial', paper: palette.papel, ink: palette.tinta, accent: palette.celesteVidrio, logo: palette.celesteHondo,
+    layout: 'classic', id: 'editorial', name: 'Editorial', tones: editorialTones, tone: 'claro', ...editorialTones.claro,
     photo: { x: 0, y: 156, w: width, h: 570 },
     headline: { x: 56, y: 790, w: 968, h: 425, size: 124, weight: 800 },
     mark: { x: 56, y: 51 }, footer: { x: 56, y: 1262 }
   },
   {
-    layout: 'classic', id: 'breaking', name: 'Última hora', paper: palette.tinta, ink: palette.blanco, accent: palette.coral, logo: palette.blanco,
+    layout: 'classic', id: 'breaking', name: 'Última hora', tones: breakingTones, tone: 'oscuro', ...breakingTones.oscuro,
     photo: { x: 0, y: 145, w: 1080, h: 590 },
     headline: { x: 56, y: 876, w: 968, h: 335, size: 112, weight: 800 },
     label: 'ÚLTIMA HORA', mark: { x: 56, y: 48 }, footer: { x: 56, y: 1262 }
@@ -114,7 +127,7 @@ function drawClassic(ctx: CanvasRenderingContext2D, template: Classic, text: str
   if (template.label) {
     ctx.fillStyle = template.accent;
     ctx.fillRect(x, 778, 295, 59);
-    ctx.fillStyle = template.paper;
+    ctx.fillStyle = palette.tinta;
     ctx.textBaseline = 'middle';
     ctx.font = font(800, 30);
     ctx.fillText(template.label, x + 18, 808);
@@ -129,13 +142,15 @@ function drawClassic(ctx: CanvasRenderingContext2D, template: Classic, text: str
   ctx.fillText('@lacanica.ec', footer.x, footer.y + 15);
 }
 
-export function drawPost(canvas: HTMLCanvasElement, template: Template, text: string, image: HTMLImageElement | null, crop: Crop, background?: Background) {
+type Options = { background?: Background; tone?: Tone };
+
+export function drawPost(canvas: HTMLCanvasElement, template: Template, text: string, image: HTMLImageElement | null, crop: Crop, { background, tone }: Options = {}) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   if (template.layout === 'statement') {
     drawStatement(ctx, background ? { ...template, ...colorsOf(background) } : template, text, image, crop);
   } else if (template.layout === 'classic') {
-    drawClassic(ctx, template, text, image, crop);
+    drawClassic(ctx, tone ? { ...template, ...template.tones[tone] } : template, text, image, crop);
   } else {
     drawBold(ctx, template, text, image, crop);
   }

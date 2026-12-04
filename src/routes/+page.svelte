@@ -11,7 +11,7 @@
     templates,
     width,
   } from "$lib/templates";
-  import type { Background, Crop, Template } from "$lib/templates";
+  import type { Background, Crop, Template, Tone } from "$lib/templates";
 
   let selected = $state(0);
   let headline = $state("");
@@ -34,6 +34,11 @@
   const mainTemplates = templates.filter((t) => !isBold(t));
   const moreTemplates = templates.filter(isBold);
   let background = $state<Background | null>(null);
+  let tone = $state<Tone | null>(null);
+  const tones: { id: Tone; name: string }[] = [
+    { id: "claro", name: "Claro" },
+    { id: "oscuro", name: "Oscuro" },
+  ];
   const activeBackground = $derived(
     background ?? backgrounds.find((b) => b.paper === template.paper),
   );
@@ -59,7 +64,7 @@
         headline.trim() || sampleHeadline,
         photo,
         crop,
-        background ?? undefined,
+        { background: background ?? undefined, tone: tone ?? undefined },
       );
   });
 
@@ -187,7 +192,7 @@
         headline.trim(),
         photo,
         crop,
-        background ?? undefined,
+        { background: background ?? undefined, tone: tone ?? undefined },
       );
       const png = canvas.toDataURL("image/png");
       const appleMobile =
@@ -303,6 +308,31 @@
           </div>
         </details>
       </fieldset>
+
+      {#if template.layout === "classic"}
+        <fieldset>
+          <legend>Tono</legend>
+          <div class="tones">
+            {#each tones as option (option.id)}
+              {@const chosen = (tone ?? template.tone) === option.id}
+              <label class="tone" class:chosen>
+                <input
+                  class="sr-only"
+                  type="radio"
+                  name="tone"
+                  checked={chosen}
+                  onchange={() => (tone = option.id)}
+                />
+                <span
+                  class="tone-chip"
+                  style:background={template.tones[option.id].paper}
+                ></span>
+                {option.name}
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+      {/if}
 
       {#if template.layout === "statement"}
         <fieldset>
@@ -569,6 +599,38 @@
   .upload:focus-within {
     outline: 2px solid var(--color-celeste-hondo);
     outline-offset: 3px;
+  }
+  .tones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .tone {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-linea);
+    border-radius: 8px;
+    background: var(--color-blanco);
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .tone.chosen {
+    border-color: var(--color-celeste-hondo);
+    background: var(--color-celeste-vidrio);
+  }
+  .tone:focus-within {
+    outline: 2px solid var(--color-celeste-hondo);
+    outline-offset: 3px;
+  }
+  .tone-chip {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px #0b122033;
   }
   .backgrounds {
     display: grid;
