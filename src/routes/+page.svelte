@@ -40,7 +40,7 @@
     typeof document === "undefined"
       ? Promise.resolve()
       : Promise.all(
-          ["600", "700", "800"].map((w) =>
+          ["500", "600", "700", "800", "900"].map((w) =>
             document.fonts.load(`${w} 40px "Schibsted Grotesk"`),
           ),
         ).then(() => undefined, () => undefined);
@@ -325,6 +325,7 @@
           maxlength={headlineLimit}
           rows="3"
           placeholder="Escribe el titular…"></textarea>
+        <p class="hint">Pon *asteriscos* alrededor de palabras para resaltarlas.</p>
       </div>
 
       <div class="field">
@@ -619,6 +620,11 @@
   }
   textarea::placeholder {
     color: var(--color-grafito);
+  }
+  .hint {
+    margin-top: 6px;
+    color: var(--color-grafito);
+    font-size: 12px;
   }
   .upload {
     display: flex;

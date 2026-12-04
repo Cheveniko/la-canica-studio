@@ -1,0 +1,255 @@
+import { wordmarks } from './wordmarks';
+
+export const width = 1080;
+export const height = 1350;
+
+export type Box = { x: number; y: number; w: number; h: number };
+export type Crop = { x: number; y: number; zoom: number };
+
+export const palette = {
+  celeste: '#3BA8F5',
+  celesteHondo: '#0B6FB8',
+  celesteVidrio: '#DCEFFE',
+  tinta: '#0B1220',
+  grafito: '#5B6472',
+  papel: '#F6F4EF',
+  blanco: '#FFFFFF',
+  amarillo: '#FFD23F',
+  coral: '#FF5A4E',
+  lima: '#C8F169',
+  rosa: '#FFB8CB',
+} as const;
+
+export const fontFamily = '"Schibsted Grotesk", system-ui, sans-serif';
+export const font = (weight: number, size: number) => `${weight} ${size}px ${fontFamily}`;
+
+export const clamp = (value: number) => Math.min(1, Math.max(-1, value));
+
+export function cover(box: Box, image: HTMLImageElement, zoom: number) {
+  const scale = Math.max(box.w / image.naturalWidth, box.h / image.naturalHeight) * zoom;
+  return { w: image.naturalWidth * scale, h: image.naturalHeight * scale };
+}
+
+export function today() {
+  const now = new Date();
+  const date = new Intl.DateTimeFormat('es-EC', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    .format(now)
+    .replace(',', '');
+  const time = new Intl.DateTimeFormat('es-EC', { hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
+  return { date, time };
+}
+
+// Bubbles marble in a 100x100 box; the cutouts are painted with `hole`.
+const LENS_D = 'M-5 50C28 26 62 66 105 40C62 86 28 38 -5 50Z';
+// Path2D only exists in the browser; build lazily so prerendering works.
+let paths: { lens: Path2D; word: Path2D } | null = null;
+const getPaths = () => (paths ??= { lens: new Path2D(LENS_D), word: new Path2D(wordmarks.schibsted.d) });
+const BUBBLES: [number, number, number][] = [[70, 24, 5], [80, 33, 2.8], [26, 76, 3.5]];
+
+/** `hole: 'transparent'` lets whatever is behind show through the cutouts. */
+export function drawMarble(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string, hole: string) {
+  if (hole === 'transparent') {
+    const scale = 2;
+    const off = document.createElement('canvas');
+    off.width = off.height = Math.ceil(size * scale);
+    const octx = off.getContext('2d')!;
+    drawMarble(octx, 0, 0, size * scale, color, '#000');
+    octx.globalCompositeOperation = 'destination-out';
+    octx.scale(scale, scale);
+    octx.scale(size / 100, size / 100);
+    octx.fill(getPaths().lens);
+    for (const [cx, cy, r] of BUBBLES) {
+      octx.beginPath();
+      octx.arc(cx, cy, r, 0, Math.PI * 2);
+      octx.fill();
+    }
+    ctx.drawImage(off, x, y, size, size);
+    return;
+  }
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 100, size / 100);
+  ctx.beginPath();
+  ctx.arc(50, 50, 50, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.clip();
+  ctx.fillStyle = hole;
+  ctx.fill(getPaths().lens);
+  for (const [cx, cy, r] of BUBBLES) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+const WORD = wordmarks.schibsted;
+export const logoWidth = (size: number) => size + (size / WORD.base) * (22 + WORD.w);
+
+/** Marble + "la canica" wordmark; `size` is the marble diameter. */
+export function drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string, hole: string) {
+  drawMarble(ctx, x, y, size, color, hole);
+  const scale = size / WORD.base;
+  ctx.save();
+  ctx.translate(x + size + 22 * scale, y);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = color;
+  ctx.fill(getPaths().word);
+  ctx.restore();
+}
+
+type PhotoOptions = { shape?: 'rect' | 'circle' | 'rounded'; grayscale?: boolean };
+
+export function drawPhoto(
+  ctx: CanvasRenderingContext2D,
+  box: Box,
+  color: string,
+  image: HTMLImageElement | null,
+  crop: Crop,
+  { shape = 'rect', grayscale = false }: PhotoOptions = {},
+) {
+  ctx.save();
+  ctx.beginPath();
+  if (shape === 'circle') ctx.ellipse(box.x + box.w / 2, box.y + box.h / 2, box.w / 2, box.h / 2, 0, 0, Math.PI * 2);
+  else if (shape === 'rounded') ctx.roundRect(box.x, box.y, box.w, box.h, 28);
+  else ctx.rect(box.x, box.y, box.w, box.h);
+  ctx.clip();
+  if (image) {
+    const { w, h } = cover(box, image, crop.zoom);
+    const dx = ((box.w - w) * (1 - crop.x)) / 2;
+    const dy = ((box.h - h) * (1 - crop.y)) / 2;
+    if (grayscale) ctx.drawImage(toGrayscale(image, box, dx, dy, w, h), box.x, box.y);
+    else ctx.drawImage(image, box.x + dx, box.y + dy, w, h);
+  } else {
+    ctx.fillStyle = color;
+    ctx.fillRect(box.x, box.y, box.w, box.h);
+    const size = Math.min(box.w, box.h) * 0.9;
+    ctx.globalAlpha = 0.16;
+    drawMarble(ctx, box.x + box.w - size * 0.72, box.y + box.h - size * 0.7, size, palette.tinta, color);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+
+// Canvas `filter` is not supported by Safari, so convert the pixels by hand.
+function toGrayscale(image: HTMLImageElement, box: Box, dx: number, dy: number, w: number, h: number) {
+  const out = document.createElement('canvas');
+  out.width = Math.round(box.w);
+  out.height = Math.round(box.h);
+  const octx = out.getContext('2d')!;
+  octx.drawImage(image, dx, dy, w, h);
+  const pixels = octx.getImageData(0, 0, out.width, out.height);
+  const d = pixels.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    const v = Math.max(0, Math.min(255, (lum - 128) * 1.18 + 128));
+    d[i] = d[i + 1] = d[i + 2] = v;
+  }
+  octx.putImageData(pixels, 0, 0);
+  return out;
+}
+
+/* Headlines. Words wrapped in *asterisks* are highlighted. */
+
+type Word = { text: string; hi: boolean; gap: boolean };
+type Placed = Word & { x: number; w: number };
+export type TextLayout = { lines: Placed[][]; size: number; leading: number; weight: number; height: number };
+export type TextStyle = { size: number; weight: number; leading: number; upper?: boolean; min?: number };
+
+function parse(text: string, upper = false): Word[][] {
+  return text.split('\n').map((paragraph) => {
+    const words: Word[] = [];
+    let hi = false;
+    let current: Word | null = null;
+    let gap = false;
+    const push = () => {
+      if (current?.text) words.push(current);
+      current = null;
+    };
+    for (const ch of upper ? paragraph.toLocaleUpperCase('es') : paragraph) {
+      if (ch === '*') {
+        push();
+        hi = !hi;
+      } else if (/\s/.test(ch)) {
+        push();
+        gap = true;
+      } else {
+        if (!current) {
+          current = { text: '', hi, gap: gap && words.length > 0 };
+          gap = false;
+        }
+        current.text += ch;
+      }
+    }
+    push();
+    return words;
+  });
+}
+
+export function fitText(ctx: CanvasRenderingContext2D, text: string, w: number, h: number, style: TextStyle): TextLayout {
+  const paragraphs = parse(text, style.upper);
+  let size = style.size;
+  for (;;) {
+    ctx.font = font(style.weight, size);
+    const space = ctx.measureText(' ').width;
+    const lines: Placed[][] = [];
+    let fits = true;
+    for (const words of paragraphs) {
+      let line: Placed[] = [];
+      let x = 0;
+      for (const word of words) {
+        const ww = ctx.measureText(word.text).width;
+        let advance = line.length && word.gap ? space : 0;
+        if (line.length && x + advance + ww > w) {
+          lines.push(line);
+          line = [];
+          x = 0;
+          advance = 0;
+        }
+        if (ww > w) fits = false;
+        line.push({ ...word, x: x + advance, w: ww });
+        x += advance + ww;
+      }
+      lines.push(line);
+    }
+    const textHeight = lines.length * size * style.leading;
+    if ((fits && textHeight <= h) || size <= (style.min ?? 12)) {
+      return { lines, size, leading: style.leading, weight: style.weight, height: textHeight };
+    }
+    size -= 2;
+  }
+}
+
+type Ink = { ink: string; hiFill?: string; hiInk?: string };
+
+export function drawText(ctx: CanvasRenderingContext2D, layout: TextLayout, x: number, y: number, { ink, hiFill, hiInk }: Ink) {
+  const { size, leading } = layout;
+  ctx.font = font(layout.weight, size);
+  ctx.textBaseline = 'alphabetic';
+  const pad = size * 0.12;
+  layout.lines.forEach((line, i) => {
+    const baseline = y + size * (0.9 + i * leading);
+    if (hiFill) {
+      ctx.fillStyle = hiFill;
+      for (let start = 0; start < line.length; start++) {
+        if (!line[start].hi) continue;
+        let end = start;
+        while (end + 1 < line.length && line[end + 1].hi) end++;
+        const left = line[start].x - pad;
+        const right = line[end].x + line[end].w + pad;
+        ctx.fillRect(x + left, baseline - size * 0.84, right - left, size * 1.02);
+        start = end;
+      }
+    }
+    for (const word of line) {
+      ctx.fillStyle = word.hi && hiInk ? hiInk : ink;
+      ctx.fillText(word.text, x + word.x, baseline);
+    }
+  });
+}
+
+export function drawHeadline(ctx: CanvasRenderingContext2D, box: Box & { size: number; weight: number }, text: string, colors: Ink) {
+  const layout = fitText(ctx, text, box.w, box.h, { size: box.size, weight: box.weight, leading: 1.08 });
+  drawText(ctx, layout, box.x, box.y, colors);
+}
