@@ -81,15 +81,15 @@ export const templates: Template[] = [
     label: 'ÚLTIMA HORA', mark: { x: 56, y: 48 }, footer: { x: 56, y: 1262 }
   },
   {
+    layout: 'statement', id: 'titular-foto', name: 'Titular + foto', ...backgroundColors('tinta'),
+    photo: { x: PAD, y: 650, w: width - PAD * 2, h: 470 }, photoShape: 'rounded',
+    headline: { x: PAD, y: 110, w: width - PAD * 2, h: 480, size: 120, weight: 800 },
+  },
+  {
     layout: 'statement', id: 'titular', name: 'Titular', ...backgroundColors('papel'),
     photo: { x: PAD, y: height - PAD - 400, w: 400, h: 400 }, photoShape: 'circle',
     headline: { x: PAD, y: 110, w: width - PAD * 2, h: 700, size: 130, weight: 800 },
     textOnly: { x: PAD, y: 110, w: width - PAD * 2, h: 1000, size: 140, weight: 800 },
-  },
-  {
-    layout: 'statement', id: 'titular-foto', name: 'Titular + foto', ...backgroundColors('tinta'),
-    photo: { x: PAD, y: 650, w: width - PAD * 2, h: 470 }, photoShape: 'rounded',
-    headline: { x: PAD, y: 110, w: width - PAD * 2, h: 480, size: 120, weight: 800 },
   },
   ...boldTemplates,
 ];
