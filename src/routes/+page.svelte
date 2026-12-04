@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    backgrounds,
     clamp,
     cover,
     drawPost,
@@ -9,7 +10,7 @@
     templates,
     width,
   } from "$lib/templates";
-  import type { Crop } from "$lib/templates";
+  import type { Background, Crop } from "$lib/templates";
 
   let selected = $state(0);
   let headline = $state("");
@@ -29,6 +30,10 @@
     cropY: number;
   } | null = null;
   const template = $derived(templates[selected]);
+  let background = $state<Background | null>(null);
+  const activeBackground = $derived(
+    background ?? backgrounds.find((b) => b.paper === template.paper),
+  );
 
   // Canvas text only uses a web font once it is loaded, so load it up front and redraw.
   const fontsLoaded =
@@ -51,6 +56,7 @@
         headline.trim() || sampleHeadline,
         photo,
         crop,
+        background ?? undefined,
       );
   });
 
@@ -172,7 +178,14 @@
     exportError = "";
     const name = "la-canica-" + template.id + ".png";
     try {
-      drawPost(canvas, template, headline.trim(), photo, crop);
+      drawPost(
+        canvas,
+        template,
+        headline.trim(),
+        photo,
+        crop,
+        background ?? undefined,
+      );
       const png = canvas.toDataURL("image/png");
       const appleMobile =
         /iPad|iPhone|iPod/.test(navigator.userAgent) ||
@@ -274,6 +287,31 @@
           {/each}
         </div>
       </fieldset>
+
+      {#if template.layout === "statement"}
+        <fieldset>
+          <legend>Fondo</legend>
+          <div class="backgrounds">
+            {#each backgrounds as option (option.id)}
+              <label
+                class="swatch"
+                class:chosen={activeBackground?.id === option.id}
+                title={option.name}
+              >
+                <input
+                  class="sr-only"
+                  type="radio"
+                  name="background"
+                  checked={activeBackground?.id === option.id}
+                  onchange={() => (background = option)}
+                />
+                <span style:background={option.paper}></span>
+                <small>{option.name}</small>
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+      {/if}
 
       <div class="field">
         <div class="label-row">
@@ -514,6 +552,41 @@
   .upload:focus-within {
     outline: 2px solid var(--color-celeste-hondo);
     outline-offset: 3px;
+  }
+  .backgrounds {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .swatch {
+    display: grid;
+    justify-items: center;
+    gap: 5px;
+    cursor: pointer;
+  }
+  .swatch span {
+    width: 100%;
+    max-width: 40px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px #0b122026;
+  }
+  .swatch small {
+    font-size: 10px;
+    color: var(--color-grafito);
+  }
+  .swatch.chosen span {
+    box-shadow:
+      0 0 0 2px var(--color-blanco),
+      0 0 0 4px var(--color-celeste-hondo);
+  }
+  .swatch.chosen small {
+    color: var(--color-tinta);
+    font-weight: 700;
+  }
+  .swatch:focus-within span {
+    outline: 2px solid var(--color-celeste-hondo);
+    outline-offset: 5px;
   }
   .thumbnail {
     display: block;
