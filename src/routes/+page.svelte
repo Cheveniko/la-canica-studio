@@ -214,50 +214,58 @@
     link.remove();
   }
 
-  async function exportPost() {
-    if (!canvas || !headline.trim()) return;
-    exportError = "";
-    try {
-      const targets: Format[] = isBold(template) ? ["post"] : ["post", "historia"];
-      for (const [i, target] of targets.entries()) {
-        // Browsers can drop a second download fired in the same instant.
-        if (i) await new Promise((resolve) => setTimeout(resolve, 300));
-        const { png, name } = renderPost(target);
-        download(png, name);
-      }
-    } catch {
-      exportError = "No se pudo exportar la publicación. Vuelve a intentarlo.";
-    }
+  // Phones share through the native sheet (Instagram, "Save image" to Photos…);
+  // desktops download the file.
+  let canShare = $state(false);
+  $effect(() => {
+    const probe = new File([new Uint8Array(1)], "probe.png", { type: "image/png" });
+    canShare =
+      matchMedia("(pointer: coarse)").matches &&
+      !!navigator.canShare?.({ files: [probe] });
+  });
+
+  type Status = "idle" | "working" | "done";
+  let status = $state<Record<Format, Status>>({ post: "idle", historia: "idle" });
+  const exportTargets = $derived<Format[]>(
+    isBold(template) ? ["post"] : ["post", "historia"],
+  );
+
+  function toFile(png: string, name: string) {
+    const bytes = Uint8Array.from(atob(png.slice(png.indexOf(",") + 1)), (c) =>
+      c.charCodeAt(0),
+    );
+    return new File([bytes], name, { type: "image/png" });
   }
 
-  // Instagram only appears in the share sheet on phones and tablets, so desktops
-  // download the image and open instagram.com to upload it there.
-  async function postToInstagram() {
-    if (!canvas || !headline.trim()) return;
-    exportError = "";
-    try {
-      const { png, name } = renderPost();
-      const bytes = Uint8Array.from(
-        atob(png.slice(png.indexOf(",") + 1)),
-        (char) => char.charCodeAt(0),
-      );
-      const files = [new File([bytes], name, { type: "image/png" })];
-      const touch = matchMedia("(pointer: coarse)").matches;
+  function flash(target: Format) {
+    status[target] = "done";
+    setTimeout(() => (status[target] = "idle"), 1800);
+  }
 
-      if (touch && navigator.canShare?.({ files })) {
+  // Must stay synchronous until navigator.share: iOS drops the user gesture otherwise.
+  async function exportAs(target: Format) {
+    if (!headline.trim() || status[target] === "working") return;
+    exportError = "";
+    status[target] = "working";
+    try {
+      const { png, name } = renderPost(target);
+      if (canShare) {
         try {
-          await navigator.share({ files });
+          await navigator.share({ files: [toFile(png, name)] });
+          flash(target);
           return;
         } catch (reason) {
-          if (reason instanceof DOMException && reason.name === "AbortError")
+          if (reason instanceof DOMException && reason.name === "AbortError") {
+            status[target] = "idle";
             return;
+          }
         }
       }
-
-      window.open("https://www.instagram.com/", "_blank", "noopener");
       download(png, name);
+      flash(target);
     } catch {
-      exportError = "No se pudo preparar la publicación. Vuelve a intentarlo.";
+      status[target] = "idle";
+      exportError = "No se pudo preparar la imagen. Vuelve a intentarlo.";
     }
   }
 </script>
@@ -528,22 +536,37 @@
     <div class="actions">
       {#if exportError}<p class="error" role="alert">{exportError}</p>{/if}
       <div class="action-row">
-        <button
-          type="button"
-          class="action primary"
-          onclick={postToInstagram}
-          disabled={!headline.trim() || loading}
-        >
-          Publicar en Instagram
-        </button>
-        <button
-          type="button"
-          class="action"
-          onclick={exportPost}
-          disabled={!headline.trim() || loading}
-        >
-          <span aria-hidden="true">↓</span> Descargar
-        </button>
+        {#each exportTargets as target (target)}
+          {@const label = target === "post" ? "post" : "historia"}
+          <button
+            type="button"
+            class="action"
+            class:primary={target === activeFormat}
+            class:done={status[target] === "done"}
+            onclick={() => exportAs(target)}
+            disabled={!headline.trim() || loading}
+            aria-live="polite"
+          >
+            {#if status[target] === "done"}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+              {canShare ? "Listo" : "Descargado"}
+            {:else if status[target] === "working"}
+              Preparando…
+            {:else}
+              {#if canShare}
+                <svg viewBox="0 0 24 24" aria-hidden="true"
+                  ><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12v7.5h14V12" /></svg
+                >
+                Compartir {label}
+              {:else}
+                <svg viewBox="0 0 24 24" aria-hidden="true"
+                  ><path d="M12 3.5V15M7.5 10.5 12 15l4.5-4.5M5 19.5h14" /></svg
+                >
+                Descargar {label}
+              {/if}
+            {/if}
+          </button>
+        {/each}
       </div>
     </div>
   </section>
@@ -965,21 +988,54 @@
     background: var(--color-blanco);
     color: var(--color-celeste-hondo);
     border: 1px solid var(--color-celeste-hondo);
-    min-height: 44px;
-    padding: 7px 12px;
-    border-radius: 7px;
-    font-size: 14px;
+    min-width: 0;
+    min-height: 46px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 13px;
     font-weight: 700;
+    white-space: nowrap;
   }
   .action.primary {
-    flex: 1.4;
     background: var(--color-celeste-hondo);
     color: #fff;
     border-color: transparent;
   }
-  .action span {
-    font-size: 16px;
-    margin-right: 4px;
+  .action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition:
+      background-color 0.15s ease-out,
+      color 0.15s ease-out,
+      transform 0.1s ease-out;
+  }
+  .action:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .action svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .action.done {
+    background: var(--color-tinta);
+    color: var(--color-blanco);
+    border-color: transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .action {
+      transition: none;
+    }
+    .action:active:not(:disabled) {
+      transform: none;
+    }
   }
   .action:disabled {
     color: var(--color-grafito);
