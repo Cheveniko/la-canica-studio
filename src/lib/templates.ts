@@ -5,6 +5,7 @@ import {
   drawHeadline,
   drawLogo,
   drawPhoto,
+  fillTextToRight,
   font,
   height,
   logoWidth,
@@ -171,10 +172,8 @@ function drawStatement(ctx: CanvasRenderingContext2D, template: Statement, text:
   drawLogo(ctx, width - PAD - logoWidth(LOGO_H), template.logoY, LOGO_H, template.logo, template.paper);
   ctx.fillStyle = template.ink;
   ctx.font = font(500, 26);
-  ctx.textAlign = 'right';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(shortDate(), width - PAD, template.logoY - 22);
-  ctx.textAlign = 'left';
+  fillTextToRight(ctx, shortDate(), width - PAD, template.logoY - 22);
 }
 
 function drawClassic(ctx: CanvasRenderingContext2D, template: Classic, text: string, image: HTMLImageElement | null, crop: Crop, canvasH: number) {
@@ -201,14 +200,13 @@ function drawClassic(ctx: CanvasRenderingContext2D, template: Classic, text: str
   ctx.textBaseline = 'middle';
   ctx.font = font(600, 26);
   if (template.footerLogo) {
-    const mid = footer.y + 15;
     const logo = 34;
-    drawLogo(ctx, footer.x, mid - logo / 2, logo, template.logo, template.paper);
+    const top = footer.y + 15 - logo / 2;
+    drawLogo(ctx, footer.x, top, logo, template.logo, template.paper);
     ctx.fillStyle = template.ink;
     ctx.font = font(500, 26);
-    ctx.textAlign = 'right';
-    ctx.fillText(shortDate(), width - footer.x, mid);
-    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    fillTextToRight(ctx, shortDate(), width - footer.x, top + logo);
   } else {
     ctx.fillText('@lacanica.ec', footer.x, footer.y + 15);
   }

@@ -92,6 +92,13 @@ export function drawMarble(ctx: CanvasRenderingContext2D, x: number, y: number, 
 
 const WORD = wordmarks.schibsted;
 export const logoWidth = (size: number) => size + (size / WORD.base) * (22 + WORD.w);
+/** Draws `text` so its ink (not its advance box) ends exactly at `right`. */
+export function fillTextToRight(ctx: CanvasRenderingContext2D, text: string, right: number, y: number) {
+  const align = ctx.textAlign;
+  ctx.textAlign = 'left';
+  ctx.fillText(text, right - ctx.measureText(text).actualBoundingBoxRight, y);
+  ctx.textAlign = align;
+}
 
 /** Marble + "la canica" wordmark; `size` is the marble diameter. */
 export function drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string, hole: string) {
@@ -230,14 +237,17 @@ function toUnits(words: Word[]): Unit[] {
 function wrap(units: Unit[][], maxW: number, measure: (t: string) => number, space: number) {
   const lines: Placed[][] = [];
   let fits = true;
+  let broken = 0;
   for (const paragraph of units) {
     let line: Placed[] = [];
     let x = 0;
     const widthOf = (u: Unit) => u.words.reduce((sum, word, i) => sum + measure(word.text) + (i && word.gap ? space : 0), 0);
     const place = (u: Unit) => {
       const uw = widthOf(u);
-      if (uw > maxW && u.parts) return u.parts.forEach(place);
-      if (uw > maxW && u.words.length > 1) return u.words.forEach((word) => place({ words: [word] }));
+      if (uw > maxW && (u.parts || u.words.length > 1)) {
+        broken++;
+        return (u.parts ?? u.words.map((word) => ({ words: [word] }))).forEach(place);
+      }
       const lead = line.length && u.words[0].gap ? space : 0;
       if (line.length && x + lead + uw > maxW) {
         lines.push(line);
@@ -255,36 +265,51 @@ function wrap(units: Unit[][], maxW: number, measure: (t: string) => number, spa
     paragraph.forEach(place);
     lines.push(line);
   }
-  return { lines, fits };
+  return { lines, fits, broken };
 }
 
 export function fitText(ctx: CanvasRenderingContext2D, text: string, w: number, h: number, style: TextStyle): TextLayout {
   const paragraphs = parse(text, style.upper).map(toUnits);
-  let size = style.size;
-  for (;;) {
+  const min = style.min ?? 12;
+  const attempt = (size: number) => {
     ctx.font = font(style.weight, size);
     const widths = new Map<string, number>();
     const measure = (t: string) => widths.get(t) ?? widths.set(t, ctx.measureText(t).width).get(t)!;
     const space = measure(' ');
-    let { lines, fits } = wrap(paragraphs, w, measure, space);
-    const textHeight = lines.length * size * style.leading;
-    if ((fits && textHeight <= h) || size <= (style.min ?? 12)) {
-      // Balance: the narrowest measure that keeps the same number of lines.
-      if (fits && lines.length > 1) {
-        let lo = w * 0.5;
-        let hi = w;
-        while (hi - lo > 4) {
-          const mid = (lo + hi) / 2;
-          const attempt = wrap(paragraphs, mid, measure, space);
-          if (attempt.fits && attempt.lines.length <= lines.length) hi = mid;
-          else lo = mid;
-        }
-        lines = wrap(paragraphs, hi, measure, space).lines;
+    const result = wrap(paragraphs, w, measure, space);
+    const height = result.lines.length * size * style.leading;
+    return { ...result, size, height, measure, space, ok: result.fits && height <= h };
+  };
+
+  let best = attempt(style.size);
+  while (!best.ok && best.size > min) best = attempt(best.size - 2);
+
+  // Shrinking a little is better than splitting a highlight or stranding a short word.
+  if (best.ok && best.broken > 0) {
+    for (let size = best.size - 2; size >= Math.max(min, best.size * 0.85); size -= 2) {
+      const candidate = attempt(size);
+      if (candidate.ok && candidate.broken === 0) {
+        best = candidate;
+        break;
       }
-      return { lines, size, leading: style.leading, weight: style.weight, height: textHeight };
     }
-    size -= 2;
   }
+  ctx.font = font(style.weight, best.size);
+
+  let lines = best.lines;
+  // Balance: the narrowest measure that keeps the same lines count and breaks.
+  if (best.ok && lines.length > 1) {
+    let lo = w * 0.5;
+    let hi = w;
+    while (hi - lo > 4) {
+      const mid = (lo + hi) / 2;
+      const r = wrap(paragraphs, mid, best.measure, best.space);
+      if (r.fits && r.lines.length <= lines.length && r.broken <= best.broken) hi = mid;
+      else lo = mid;
+    }
+    lines = wrap(paragraphs, hi, best.measure, best.space).lines;
+  }
+  return { lines, size: best.size, leading: style.leading, weight: style.weight, height: best.height };
 }
 
 type Ink = { ink: string; hiFill?: string; hiInk?: string };
