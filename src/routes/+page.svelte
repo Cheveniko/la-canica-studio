@@ -224,8 +224,6 @@
       !!navigator.canShare?.({ files: [probe] });
   });
 
-  type Status = "idle" | "working" | "done";
-  let status = $state<Record<Format, Status>>({ post: "idle", historia: "idle" });
   const exportTargets = $derived<Format[]>(
     isBold(template) ? ["post"] : ["post", "historia"],
   );
@@ -237,34 +235,22 @@
     return new File([bytes], name, { type: "image/png" });
   }
 
-  function flash(target: Format) {
-    status[target] = "done";
-    setTimeout(() => (status[target] = "idle"), 1800);
-  }
-
   // Must stay synchronous until navigator.share: iOS drops the user gesture otherwise.
   async function exportAs(target: Format) {
-    if (!headline.trim() || status[target] === "working") return;
+    if (!headline.trim()) return;
     exportError = "";
-    status[target] = "working";
     try {
       const { png, name } = renderPost(target);
       if (canShare) {
         try {
           await navigator.share({ files: [toFile(png, name)] });
-          flash(target);
           return;
         } catch (reason) {
-          if (reason instanceof DOMException && reason.name === "AbortError") {
-            status[target] = "idle";
-            return;
-          }
+          if (reason instanceof DOMException && reason.name === "AbortError") return;
         }
       }
       download(png, name);
-      flash(target);
     } catch {
-      status[target] = "idle";
       exportError = "No se pudo preparar la imagen. Vuelve a intentarlo.";
     }
   }
@@ -537,34 +523,24 @@
       {#if exportError}<p class="error" role="alert">{exportError}</p>{/if}
       <div class="action-row">
         {#each exportTargets as target (target)}
-          {@const label = target === "post" ? "post" : "historia"}
           <button
             type="button"
             class="action"
             class:primary={target === activeFormat}
-            class:done={status[target] === "done"}
             onclick={() => exportAs(target)}
             disabled={!headline.trim() || loading}
-            aria-live="polite"
+            aria-label="{canShare ? 'Compartir' : 'Descargar'} {formats[target].name.toLowerCase()}"
           >
-            {#if status[target] === "done"}
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-              {canShare ? "Listo" : "Descargado"}
-            {:else if status[target] === "working"}
-              Preparando…
+            {#if canShare}
+              <svg viewBox="0 0 24 24" aria-hidden="true"
+                ><path d="M12 14.5V3.5M8 7.5l4-4 4 4M6 11v8.5h12V11" /></svg
+              >
             {:else}
-              {#if canShare}
-                <svg viewBox="0 0 24 24" aria-hidden="true"
-                  ><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12v7.5h14V12" /></svg
-                >
-                Compartir {label}
-              {:else}
-                <svg viewBox="0 0 24 24" aria-hidden="true"
-                  ><path d="M12 3.5V15M7.5 10.5 12 15l4.5-4.5M5 19.5h14" /></svg
-                >
-                Descargar {label}
-              {/if}
+              <svg viewBox="0 0 24 24" aria-hidden="true"
+                ><path d="M12 3.5v11M8 10.5l4 4 4-4M5.5 19.5h13" /></svg
+              >
             {/if}
+            {formats[target].name}
           </button>
         {/each}
       </div>
@@ -975,9 +951,11 @@
     z-index: 10;
     display: grid;
     gap: 6px;
-    padding: 10px 18px calc(10px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--color-linea);
-    background: var(--color-blanco);
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid #0b122014;
+    background: #ffffffd9;
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
   }
   .action-row {
     display: flex;
@@ -985,34 +963,42 @@
   }
   .action {
     flex: 1;
-    background: var(--color-blanco);
-    color: var(--color-celeste-hondo);
-    border: 1px solid var(--color-celeste-hondo);
-    min-width: 0;
-    min-height: 46px;
-    padding: 7px 10px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  .action.primary {
-    background: var(--color-celeste-hondo);
-    color: #fff;
-    border-color: transparent;
-  }
-  .action {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: 8px;
+    min-width: 0;
+    height: 46px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: #0b12200d;
+    color: var(--color-tinta);
+    font-size: 14px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
     transition:
       background-color 0.15s ease-out,
-      color 0.15s ease-out,
-      transform 0.1s ease-out;
+      transform 0.12s ease-out;
+  }
+  .action:hover:not(:disabled) {
+    background: #0b122017;
+  }
+  .action.primary {
+    background: var(--color-tinta);
+    color: var(--color-blanco);
+  }
+  .action.primary:hover:not(:disabled) {
+    background: #1d2738;
   }
   .action:active:not(:disabled) {
     transform: scale(0.97);
+  }
+  .action:focus-visible {
+    outline: 2px solid var(--color-celeste-hondo);
+    outline-offset: 2px;
+  }
+  .action:disabled {
+    opacity: 0.4;
   }
   .action svg {
     width: 18px;
@@ -1023,11 +1009,6 @@
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
-  }
-  .action.done {
-    background: var(--color-tinta);
-    color: var(--color-blanco);
-    border-color: transparent;
   }
   @media (prefers-reduced-motion: reduce) {
     .action {
