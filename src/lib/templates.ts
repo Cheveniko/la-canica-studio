@@ -22,7 +22,7 @@ export const headlineLimit = 220;
 type Colors = {
   paper: string;
   ink: string;
-  /** Logo color: always ink or white, whichever contrasts with the background */
+  /** Logo color: ink or white for contrast; deep blue only on paper */
   logo: string;
 };
 type Headline = Box & { size: number; weight: number };
@@ -59,7 +59,7 @@ export const backgrounds: Background[] = [
   { id: 'coral', name: 'Coral', paper: palette.coral, ink: palette.tinta, logo: palette.tinta },
   { id: 'lima', name: 'Lima', paper: palette.lima, ink: palette.tinta, logo: palette.tinta },
   { id: 'rosa', name: 'Rosa', paper: palette.rosa, ink: palette.tinta, logo: palette.tinta },
-  { id: 'papel', name: 'Papel', paper: palette.papel, ink: palette.tinta, logo: palette.tinta },
+  { id: 'papel', name: 'Papel', paper: palette.papel, ink: palette.tinta, logo: palette.celesteHondo },
 ];
 
 const colorsOf = ({ paper, ink, logo }: Background): Colors => ({ paper, ink, logo });
@@ -68,7 +68,7 @@ const LOGO_H = 56;
 
 export const templates: Template[] = [
   {
-    layout: 'classic', id: 'editorial', name: 'Editorial', paper: palette.papel, ink: palette.tinta, accent: palette.celesteVidrio, logo: palette.tinta,
+    layout: 'classic', id: 'editorial', name: 'Editorial', paper: palette.papel, ink: palette.tinta, accent: palette.celesteVidrio, logo: palette.celesteHondo,
     photo: { x: 56, y: 156, w: 968, h: 570 },
     headline: { x: 56, y: 790, w: 968, h: 425, size: 124, weight: 800 },
     mark: { x: 56, y: 51 }, footer: { x: 56, y: 1262 }

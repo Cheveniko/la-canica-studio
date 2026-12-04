@@ -29,7 +29,7 @@
     { name: 'Coral', hex: '#FF5A4E', logo: INK, text: INK, section: 'Última hora', headline: 'Ministerio confirma que el bache de tu cuadra ya tiene cédula' },
     { name: 'Lima', hex: '#C8F169', logo: INK, text: INK, section: 'Farándula', headline: 'Hallan a quiteño que no tiene un pana en Guayaquil' },
     { name: 'Rosa', hex: '#FFB8CB', logo: INK, text: INK, section: 'Sociedad', headline: 'Encuesta: 9 de cada 10 ecuatorianos llegan "ya mismito"' },
-    { name: 'Papel', hex: '#F6F4EF', logo: INK, text: INK, section: 'Opinión', headline: 'Ecuatoriano dice "ya mismo" y lo cumple: científicos investigan' },
+    { name: 'Papel', hex: '#F6F4EF', logo: DEEP, text: INK, section: 'Opinión', headline: 'Ecuatoriano dice "ya mismo" y lo cumple: científicos investigan' },
   ];
 
   const luminance = (hex: string) => {
