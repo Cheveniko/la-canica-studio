@@ -374,7 +374,7 @@
 </svelte:head>
 
 <header class="top">
-  <div class="shell bar">
+  <div class="bar">
     <div class="brand">
       <svg class="marble" viewBox="0 0 100 100" aria-hidden="true"
         ><mask id="brand-marble"
@@ -400,193 +400,184 @@
   </div>
 </header>
 
-<main class="shell">
-  <div class="intro">
-    <h1>Nueva publicación</h1>
-  </div>
+<main class="editor">
+  <h1 class="sr-only">Nueva publicación</h1>
 
-  <div class="workspace">
-    <section class="controls" aria-label="Editor de publicación">
-      <div class="field">
-        <div class="label-row">
-          <label for="headline">Titular</label><span
-            >{headline.length}/{headlineLimit}</span
-          >
-        </div>
-        <textarea
-          id="headline"
-          bind:value={headline}
-          maxlength={headlineLimit}
-          rows="3"
-          placeholder="Escribe el titular…"></textarea>
-        <p class="hint">Pon *asteriscos* alrededor de palabras para resaltarlas.</p>
-      </div>
-
-      <div class="field">
-        <span class="field-title">Fotografía</span>
-        <label
-          class="upload"
-          class:dragging
-          ondragover={dragOver}
-          ondragleave={dragLeave}
-          ondrop={dropPhoto}
+  <section class="pane content" aria-label="Contenido">
+    <div class="field">
+      <div class="label-row">
+        <label for="headline">Titular</label><span
+          >{headline.length}/{headlineLimit}</span
         >
-          <input
-            class="sr-only"
-            type="file"
-            accept="image/*"
-            onchange={loadPhoto}
-          />
-          <span class="plus" aria-hidden="true">+</span>
-          <span class="file-text"
-            ><strong>{photo ? "Cambiar foto" : "Seleccionar foto"}</strong
-            ><small
-              >{loading
-                ? "Abriendo…"
-                : dragging
-                  ? "Suelta la foto aquí"
-                  : filename || "Desde tu galería o arrastra una foto"}</small
-            ></span
-          >
-        </label>
       </div>
+      <textarea
+        id="headline"
+        bind:value={headline}
+        maxlength={headlineLimit}
+        rows="3"
+        placeholder="Escribe el titular…"></textarea>
+      <p class="hint">Pon *asteriscos* alrededor de palabras para resaltarlas.</p>
+    </div>
 
-      {#if photo}
-        <fieldset class="crop">
-          <legend>Encuadre</legend>
-          <label for="zoom"
-            >Zoom <output>{Math.round(crop.zoom * 100)} %</output></label
-          >
-          <input
-            id="zoom"
-            type="range"
-            min="1"
-            max="3"
-            step="0.01"
-            bind:value={crop.zoom}
-          />
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label for="horizontal">Horizontal</label><input
-                id="horizontal"
-                type="range"
-                min="-1"
-                max="1"
-                step="0.01"
-                bind:value={crop.x}
-              />
-            </div>
-            <div>
-              <label for="vertical">Vertical</label><input
-                id="vertical"
-                type="range"
-                min="-1"
-                max="1"
-                step="0.01"
-                bind:value={crop.y}
-              />
-            </div>
-          </div>
+    <div class="field">
+      <span class="field-title">Fotografía</span>
+      <label
+        class="upload"
+        class:dragging
+        ondragover={dragOver}
+        ondragleave={dragLeave}
+        ondrop={dropPhoto}
+      >
+        <input
+          class="sr-only"
+          type="file"
+          accept="image/*"
+          onchange={loadPhoto}
+        />
+        <span class="plus" aria-hidden="true">+</span>
+        <span class="file-text"
+          ><strong>{photo ? "Cambiar foto" : "Seleccionar foto"}</strong
+          ><small
+            >{loading
+              ? "Abriendo…"
+              : dragging
+                ? "Suelta la foto aquí"
+                : filename || "Desde tu galería o arrastra una foto"}</small
+          ></span
+        >
+      </label>
+    </div>
+
+    {#if photo}
+      <fieldset class="crop">
+        <legend class="legend-row">
+          Encuadre
           <button type="button" class="reset" onclick={resetCrop}
-            >Restablecer encuadre</button
+            >Restablecer</button
           >
-        </fieldset>
-      {/if}
-      {#if photoError}<p class="error" role="alert">{photoError}</p>{/if}
+        </legend>
+        <label for="zoom"
+          >Zoom <output>{Math.round(crop.zoom * 100)} %</output></label
+        >
+        <input
+          id="zoom"
+          type="range"
+          min="1"
+          max="3"
+          step="0.01"
+          bind:value={crop.zoom}
+        />
+        <div class="crop-axes">
+          <div>
+            <label for="horizontal">Horizontal</label><input
+              id="horizontal"
+              type="range"
+              min="-1"
+              max="1"
+              step="0.01"
+              bind:value={crop.x}
+            />
+          </div>
+          <div>
+            <label for="vertical">Vertical</label><input
+              id="vertical"
+              type="range"
+              min="-1"
+              max="1"
+              step="0.01"
+              bind:value={crop.y}
+            />
+          </div>
+        </div>
+      </fieldset>
+    {/if}
+    {#if photoError}<p class="error" role="alert">{photoError}</p>{/if}
+  </section>
 
-      <fieldset>
-        <legend>Plantilla</legend>
-        <div class="templates grid grid-cols-3 gap-2.5">
-          {#each mainTemplates as option (option.id)}
+  <section class="preview" aria-labelledby="preview-title">
+    <div class="preview-header">
+      <h2 id="preview-title">Vista previa</h2>
+      <span>{width} × {canvasH} px</span>
+    </div>
+    <div
+      class="stage"
+      class:dragging
+      ondragover={dragOver}
+      ondragleave={dragLeave}
+      ondrop={dropPhoto}
+      role="region"
+      aria-label="Vista previa: suelta una foto para usarla"
+    >
+      <canvas
+        class="post"
+        class:story={activeFormat === "historia"}
+        bind:this={canvas}
+        {width}
+        height={canvasH}
+        class:movable={photo !== null}
+        onpointerdown={startDrag}
+        onpointermove={moveDrag}
+        onpointerup={endDrag}
+        onpointercancel={endDrag}
+        onlostpointercapture={endDrag}
+        aria-label={template.name +
+          ": " +
+          (headline.trim() || sampleHeadline)}
+      ></canvas>
+    </div>
+    <div class="actions">
+      {#if exportError}<p class="error" role="alert">{exportError}</p>{/if}
+      <div class="action-row">
+        <button
+          type="button"
+          class="action primary"
+          onclick={postToInstagram}
+          disabled={!headline.trim() || loading}
+        >
+          Publicar en Instagram
+        </button>
+        <button
+          type="button"
+          class="action"
+          onclick={exportPost}
+          disabled={!headline.trim() || loading}
+        >
+          <span aria-hidden="true">↓</span> Descargar
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="pane design" aria-label="Diseño">
+    <fieldset>
+      <legend>Plantilla</legend>
+      <div class="templates">
+        {#each mainTemplates as option (option.id)}
+          {@render choice(option)}
+        {/each}
+      </div>
+      <details class="more" open={isBold(template)}>
+        <summary>Más plantillas</summary>
+        <div class="templates">
+          {#each moreTemplates as option (option.id)}
             {@render choice(option)}
           {/each}
         </div>
-        <details class="more" open={isBold(template)}>
-          <summary>Más plantillas</summary>
-          <div class="templates grid grid-cols-3 gap-2.5">
-            {#each moreTemplates as option (option.id)}
-              {@render choice(option)}
-            {/each}
-          </div>
-        </details>
-      </fieldset>
+      </details>
+    </fieldset>
 
-      <div class="look mobile-look">
-        {@render look("mobile")}
-      </div>
-    </section>
-
-    <div class="side">
-      <div class="look desktop-look">
-        {@render look("desktop")}
-      </div>
-      <section class="preview" aria-labelledby="preview-title">
-        <div class="preview-header">
-          <h2 id="preview-title">Vista previa</h2>
-          <span>{width} × {canvasH} px</span>
-        </div>
-        <div
-          class="stage"
-          class:dragging
-          ondragover={dragOver}
-          ondragleave={dragLeave}
-          ondrop={dropPhoto}
-          role="region"
-          aria-label="Vista previa: suelta una foto para usarla"
-        >
-          <canvas
-            class="post"
-            class:story={activeFormat === "historia"}
-            bind:this={canvas}
-            {width}
-            height={canvasH}
-            class:movable={photo !== null}
-            onpointerdown={startDrag}
-            onpointermove={moveDrag}
-            onpointerup={endDrag}
-            onpointercancel={endDrag}
-            onlostpointercapture={endDrag}
-            aria-label={template.name +
-              ": " +
-              (headline.trim() || sampleHeadline)}
-          ></canvas>
-        </div>
-        <div class="preview-footer">
-          <button
-            type="button"
-            class="action primary"
-            onclick={postToInstagram}
-            disabled={!headline.trim() || loading}
-          >
-            Publicar en Instagram
-          </button>
-          <button
-            type="button"
-            class="action"
-            onclick={exportPost}
-            disabled={!headline.trim() || loading}
-          >
-            <span aria-hidden="true">↓</span> Descargar PNG
-          </button>
-        </div>
-        {#if exportError}<p class="error export-error" role="alert">
-            {exportError}
-          </p>{/if}
-      </section>
-    </div>
-  </div>
+    {@render look("main")}
+  </section>
 </main>
 
 <style>
-  .shell {
-    width: min(100% - 36px, 1080px);
-    margin-inline: auto;
-  }
   .top {
     border-bottom: 1px solid var(--color-linea);
+    background: var(--color-papel);
   }
   .bar {
-    height: 64px;
+    height: 52px;
+    padding-inline: 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -601,12 +592,12 @@
   }
   .brand strong {
     color: var(--color-tinta);
-    font-size: 17px;
-    letter-spacing: -0.045em;
+    font-size: 16px;
+    letter-spacing: -0.03em;
   }
   .marble {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     flex: none;
   }
   .brand-divider {
@@ -621,37 +612,22 @@
     font-size: 12px;
     white-space: nowrap;
   }
-  main {
-    padding-block: 28px 40px;
-  }
-  .intro {
-    margin-bottom: 24px;
-  }
-  h1 {
-    font-size: clamp(34px, 5vw, 58px);
-    font-weight: 800;
-    line-height: 1.02;
-    letter-spacing: -0.04em;
-    margin: 0;
-  }
-  .workspace {
+
+  /* Mobile: content → preview → design, actions pinned to the bottom. */
+  .editor {
     display: grid;
-    gap: 22px;
-    align-items: start;
+    gap: 20px;
+    padding: 18px 18px calc(96px + env(safe-area-inset-bottom));
   }
-  .controls {
+  .pane {
     display: grid;
-    gap: 21px;
-  }
-  .look,
-  .side {
-    display: grid;
-    gap: 21px;
-  }
-  .desktop-look {
-    display: none;
+    align-content: start;
+    gap: 18px;
+    min-width: 0;
   }
   fieldset {
+    display: grid;
+    gap: 8px;
     border: 0;
     padding: 0;
     margin: 0;
@@ -661,24 +637,141 @@
   .label-row label,
   .field-title,
   h2 {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 750;
     margin: 0;
   }
-  legend,
+  legend {
+    float: left;
+    width: 100%;
+  }
   .label-row,
   .field-title {
     margin-bottom: 8px;
   }
+  .label-row,
+  .legend-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .field-title {
+    display: block;
+  }
+
+  textarea {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--color-linea);
+    border-radius: 8px;
+    background: var(--color-blanco);
+    color: inherit;
+    font-size: 16px;
+    line-height: 1.35;
+    resize: vertical;
+    min-height: 70px;
+  }
+  textarea::placeholder {
+    color: var(--color-grafito);
+  }
+  .hint {
+    margin-top: 6px;
+    color: var(--color-grafito);
+    font-size: 12px;
+  }
+  .upload {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 7px 10px;
+    border: 1px dashed var(--color-grafito);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .upload.dragging {
+    border-style: solid;
+    border-color: var(--color-celeste-hondo);
+    background: var(--color-celeste-vidrio);
+  }
+  .upload:focus-within {
+    outline: 2px solid var(--color-celeste-hondo);
+    outline-offset: 3px;
+  }
+  .plus {
+    display: grid;
+    place-items: center;
+    background: var(--color-celeste-vidrio);
+    border-radius: 6px;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    font-size: 20px;
+  }
+  .file-text {
+    min-width: 0;
+    flex: 1;
+  }
+  .file-text strong,
+  .file-text small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .file-text small {
+    color: var(--color-grafito);
+    font-size: 11px;
+    margin-top: 2px;
+  }
+
+  .crop {
+    gap: 4px;
+  }
+  .crop label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .crop input {
+    width: 100%;
+    min-height: 26px;
+    accent-color: var(--color-celeste-hondo);
+  }
+  .crop-axes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .reset {
+    min-height: 32px;
+    color: var(--color-grafito);
+    text-decoration: underline;
+    font-size: 12px;
+  }
+  .error {
+    color: var(--color-error);
+    font-size: 13px;
+  }
+
+  .templates {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
   .choice {
     display: grid;
     justify-items: center;
-    gap: 6px;
-    padding: 8px 3px 7px;
+    gap: 5px;
+    padding: 8px 2px 6px;
     border: 1px solid var(--color-linea);
     border-radius: 8px;
     font-size: 11px;
     font-weight: 700;
+    text-align: center;
+    line-height: 1.15;
     cursor: pointer;
     background: var(--color-blanco);
   }
@@ -686,22 +779,55 @@
     background: var(--color-celeste-vidrio);
     border-color: var(--color-celeste-hondo);
   }
-  .choice:focus-within,
-  .upload:focus-within {
+  .choice:focus-within {
     outline: 2px solid var(--color-celeste-hondo);
     outline-offset: 3px;
   }
+  .thumbnail {
+    display: block;
+    width: 36px;
+    height: 45px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px #0b122020;
+  }
+  .more summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    color: var(--color-grafito);
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+    list-style: none;
+  }
+  .more summary::-webkit-details-marker {
+    display: none;
+  }
+  .more summary::before {
+    content: "›";
+    font-size: 17px;
+    line-height: 1;
+    transition: transform 0.15s ease-out;
+  }
+  .more[open] summary::before {
+    transform: rotate(90deg);
+  }
+  .more .templates {
+    margin-top: 4px;
+  }
+
   .tones {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    gap: 6px;
   }
   .tone {
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    padding: 8px 12px;
+    gap: 8px;
+    min-height: 40px;
+    padding: 6px 10px;
     border: 1px solid var(--color-linea);
     border-radius: 8px;
     background: var(--color-blanco);
@@ -720,7 +846,7 @@
   .tone small {
     margin-left: auto;
     color: var(--color-grafito);
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 500;
   }
   .tone.disabled {
@@ -728,35 +854,35 @@
     cursor: not-allowed;
   }
   .format-chip {
-    width: 16px;
-    height: 20px;
+    width: 14px;
+    height: 18px;
     border-radius: 3px;
     box-shadow: inset 0 0 0 1.5px var(--color-tinta);
   }
   .format-chip.story {
-    width: 12px;
-    height: 22px;
+    width: 11px;
+    height: 20px;
   }
   .tone-chip {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     box-shadow: inset 0 0 0 1px #0b122033;
   }
   .backgrounds {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px;
+    gap: 4px;
   }
   .swatch {
     display: grid;
     justify-items: center;
-    gap: 5px;
+    gap: 4px;
     cursor: pointer;
   }
   .swatch span {
     width: 100%;
-    max-width: 40px;
+    max-width: 34px;
     aspect-ratio: 1;
     border-radius: 50%;
     box-shadow: inset 0 0 0 1px #0b122026;
@@ -778,153 +904,26 @@
     outline: 2px solid var(--color-celeste-hondo);
     outline-offset: 5px;
   }
-  .more {
-    margin-top: 10px;
-  }
-  .more summary {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    color: var(--color-grafito);
-    font-size: 13px;
-    font-weight: 650;
-    cursor: pointer;
-    list-style: none;
-  }
-  .more summary::-webkit-details-marker {
-    display: none;
-  }
-  .more summary::before {
-    content: "›";
-    font-size: 18px;
-    line-height: 1;
-    transition: transform 0.15s ease-out;
-  }
-  .more[open] summary::before {
-    transform: rotate(90deg);
-  }
-  .more .templates {
-    margin-top: 6px;
-  }
-  .thumbnail {
-    display: block;
-    width: 40px;
-    height: 50px;
-    border-radius: 2px;
-    box-shadow: 0 0 0 1px #0b122020;
-  }
-  .label-row {
-    display: flex;
-    justify-content: space-between;
-  }
-  .label-row label {
-    margin: 0;
-  }
-  .field-title {
-    display: block;
-  }
-  textarea {
-    display: block;
-    width: 100%;
-    padding: 11px 12px;
-    border: 1px solid var(--color-linea);
-    border-radius: 8px;
-    background: var(--color-blanco);
-    color: inherit;
-    font-size: 16px;
-    resize: vertical;
-    min-height: 74px;
-  }
-  textarea::placeholder {
-    color: var(--color-grafito);
-  }
-  .hint {
-    margin-top: 6px;
-    color: var(--color-grafito);
-    font-size: 12px;
-  }
-  .upload {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    min-height: 62px;
-    padding: 8px 11px;
-    border: 1px dashed var(--color-grafito);
-    border-radius: 8px;
-    cursor: pointer;
-  }
-  .upload.dragging {
-    border-style: solid;
-    border-color: var(--color-celeste-hondo);
-    background: var(--color-celeste-vidrio);
-  }
-  .plus {
-    display: grid;
-    place-items: center;
-    background: var(--color-celeste-vidrio);
-    border-radius: 6px;
-    width: 34px;
-    height: 34px;
-    flex: none;
-    font-size: 22px;
-  }
-  .file-text {
-    min-width: 0;
-    flex: 1;
-  }
-  .file-text strong,
-  .file-text small {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 13px;
-  }
-  .file-text small {
-    color: var(--color-grafito);
-    font-size: 11px;
-    margin-top: 2px;
-  }
-  .crop label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 12px;
-  }
-  .crop input {
-    width: 100%;
-    min-height: 26px;
-    accent-color: var(--color-celeste-hondo);
-  }
-  .reset {
-    min-height: 36px;
-    text-decoration: underline;
-    font-size: 12px;
-  }
-  .error {
-    color: var(--color-error);
-    font-size: 13px;
-  }
-  .export-error {
-    padding: 0 15px 12px;
-  }
+
   .preview {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
     border: 1px solid var(--color-linea);
     border-radius: 12px;
     overflow: hidden;
     background: var(--color-blanco);
   }
-  .preview-header,
-  .preview-footer {
+  .preview-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 15px;
+    padding: 10px 14px;
   }
   .stage {
     display: grid;
     place-items: center;
-    padding: 17px;
+    padding: 14px;
     background: var(--color-papel);
   }
   .stage.dragging {
@@ -933,12 +932,12 @@
   }
   .post {
     display: block;
-    width: min(100%, 346px);
+    width: min(100%, 360px);
     height: auto;
     box-shadow: 0 5px 19px #0b122022;
   }
   .post.story {
-    width: min(100%, 290px);
+    width: min(100%, 300px);
   }
   .post.movable {
     cursor: grab;
@@ -947,8 +946,19 @@
   .post.movable:active {
     cursor: grabbing;
   }
-  .preview-footer {
-    gap: 10px;
+  .actions {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    display: grid;
+    gap: 6px;
+    padding: 10px 18px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-linea);
+    background: var(--color-blanco);
+  }
+  .action-row {
+    display: flex;
+    gap: 8px;
   }
   .action {
     flex: 1;
@@ -956,60 +966,86 @@
     color: var(--color-celeste-hondo);
     border: 1px solid var(--color-celeste-hondo);
     min-height: 44px;
-    padding: 7px 14px;
+    padding: 7px 12px;
     border-radius: 7px;
     font-size: 14px;
     font-weight: 700;
   }
   .action.primary {
+    flex: 1.4;
     background: var(--color-celeste-hondo);
     color: #fff;
     border-color: transparent;
   }
   .action span {
-    font-size: 17px;
-    margin-right: 5px;
+    font-size: 16px;
+    margin-right: 4px;
   }
   .action:disabled {
     color: var(--color-grafito);
     background: var(--color-linea);
     border-color: transparent;
   }
-  @media (min-width: 760px) {
-    .shell {
-      width: min(100% - 72px, 1080px);
+
+  @media (min-width: 1024px) {
+    .bar {
+      padding-inline: 24px;
     }
-    main {
-      padding-top: 47px;
+    .editor {
+      grid-template-columns: 320px minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        "content preview"
+        "design preview";
+      gap: 20px 28px;
+      padding: 20px 24px;
     }
-    .intro {
-      margin-bottom: 30px;
+    .content {
+      grid-area: content;
     }
-    .workspace {
-      grid-template-columns: minmax(285px, 0.85fr) minmax(0, 1.35fr);
-      gap: clamp(32px, 6vw, 78px);
+    .design {
+      grid-area: design;
     }
-    .controls,
-    .look,
-    .side {
-      gap: 24px;
-    }
-    .mobile-look {
-      display: none;
-    }
-    .desktop-look {
-      display: grid;
-    }
-    .choice {
-      padding-block: 12px 9px;
-      font-size: 12px;
+    .preview {
+      grid-area: preview;
+      position: sticky;
+      top: 20px;
+      height: calc(100dvh - 53px - 40px);
     }
     .stage {
-      padding: 24px;
+      flex: 1;
+      min-height: 0;
+      container-type: size;
     }
-    .preview-header,
-    .preview-footer {
-      padding: 13px 17px;
+    .post {
+      width: min(100cqw, 80cqh);
+    }
+    .post.story {
+      width: min(100cqw, 56.25cqh);
+    }
+    .actions {
+      position: static;
+      padding: 12px 14px;
+    }
+  }
+
+  /* Wide screens: three columns locked to the viewport; side panes scroll only if needed. */
+  @media (min-width: 1280px) {
+    .editor {
+      height: calc(100dvh - 53px);
+      grid-template-columns: 320px minmax(0, 1fr) 300px;
+      grid-template-rows: minmax(0, 1fr);
+      grid-template-areas: "content preview design";
+      padding-block: 0;
+    }
+    .pane {
+      overflow-y: auto;
+      padding-block: 20px;
+    }
+    .preview {
+      position: static;
+      height: auto;
+      margin-block: 20px;
     }
   }
 </style>
