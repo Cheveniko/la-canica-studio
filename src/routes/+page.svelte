@@ -262,6 +262,87 @@
   }
 </script>
 
+{#snippet look(group: string)}
+  {#if template.layout === "classic"}
+    <fieldset>
+      <legend>Tono</legend>
+      <div class="tones">
+        {#each tones as option (option.id)}
+          {@const chosen = (tone ?? template.tone) === option.id}
+          <label class="tone" class:chosen>
+            <input
+              class="sr-only"
+              type="radio"
+              name="tone-{group}"
+              checked={chosen}
+              onchange={() => (tone = option.id)}
+            />
+            <span
+              class="tone-chip"
+              style:background={template.tones[option.id].paper}
+            ></span>
+            {option.name}
+          </label>
+        {/each}
+      </div>
+    </fieldset>
+  {/if}
+
+  {#if template.layout === "statement"}
+    <fieldset>
+      <legend>Fondo</legend>
+      <div class="backgrounds">
+        {#each backgrounds as option (option.id)}
+          <label
+            class="swatch"
+            class:chosen={activeBackground?.id === option.id}
+            title={option.name}
+          >
+            <input
+              class="sr-only"
+              type="radio"
+              name="background-{group}"
+              checked={activeBackground?.id === option.id}
+              onchange={() => (background = option)}
+            />
+            <span style:background={option.paper}></span>
+            <small>{option.name}</small>
+          </label>
+        {/each}
+      </div>
+    </fieldset>
+  {/if}
+
+  <fieldset>
+    <legend>Formato</legend>
+    <div class="tones">
+      {#each Object.entries(formats) as [id, option] (id)}
+        {@const chosen = activeFormat === id}
+        <label class="tone" class:chosen class:disabled={isBold(template)}>
+          <input
+            class="sr-only"
+            type="radio"
+            name="format-{group}"
+            checked={chosen}
+            disabled={isBold(template)}
+            onchange={() => (format = id as Format)}
+          />
+          <span
+            class="format-chip"
+            class:story={id === "historia"}
+            aria-hidden="true"
+          ></span>
+          {option.name}
+          <small>{width}×{option.height}</small>
+        </label>
+      {/each}
+    </div>
+    {#if isBold(template)}
+      <p class="hint">Esta plantilla solo está en formato post.</p>
+    {/if}
+  </fieldset>
+{/snippet}
+
 {#snippet choice(option: Template)}
   {@const index = templates.indexOf(option)}
   <label class="choice" class:chosen={selected === index}>
@@ -430,139 +511,69 @@
         </details>
       </fieldset>
 
-      {#if template.layout === "classic"}
-        <fieldset>
-          <legend>Tono</legend>
-          <div class="tones">
-            {#each tones as option (option.id)}
-              {@const chosen = (tone ?? template.tone) === option.id}
-              <label class="tone" class:chosen>
-                <input
-                  class="sr-only"
-                  type="radio"
-                  name="tone"
-                  checked={chosen}
-                  onchange={() => (tone = option.id)}
-                />
-                <span
-                  class="tone-chip"
-                  style:background={template.tones[option.id].paper}
-                ></span>
-                {option.name}
-              </label>
-            {/each}
-          </div>
-        </fieldset>
-      {/if}
+      <div class="look mobile-look">
+        {@render look("mobile")}
+      </div>
+    </section>
 
-      {#if template.layout === "statement"}
-        <fieldset>
-          <legend>Fondo</legend>
-          <div class="backgrounds">
-            {#each backgrounds as option (option.id)}
-              <label
-                class="swatch"
-                class:chosen={activeBackground?.id === option.id}
-                title={option.name}
-              >
-                <input
-                  class="sr-only"
-                  type="radio"
-                  name="background"
-                  checked={activeBackground?.id === option.id}
-                  onchange={() => (background = option)}
-                />
-                <span style:background={option.paper}></span>
-                <small>{option.name}</small>
-              </label>
-            {/each}
-          </div>
-        </fieldset>
-      {/if}
-
-      <fieldset>
-        <legend>Formato</legend>
-        <div class="tones">
-          {#each Object.entries(formats) as [id, option] (id)}
-            {@const chosen = activeFormat === id}
-            <label class="tone" class:chosen class:disabled={isBold(template)}>
-              <input
-                class="sr-only"
-                type="radio"
-                name="format"
-                checked={chosen}
-                disabled={isBold(template)}
-                onchange={() => (format = id as Format)}
-              />
-              <span
-                class="format-chip"
-                class:story={id === "historia"}
-                aria-hidden="true"
-              ></span>
-              {option.name}
-              <small>{width}×{option.height}</small>
-            </label>
-          {/each}
+    <div class="side">
+      <section class="preview" aria-labelledby="preview-title">
+        <div class="preview-header">
+          <h2 id="preview-title">Vista previa</h2>
+          <span>{width} × {canvasH} px</span>
         </div>
-        {#if isBold(template)}
-          <p class="hint">Esta plantilla solo está en formato post.</p>
-        {/if}
-      </fieldset>
-    </section>
-
-    <section class="preview" aria-labelledby="preview-title">
-      <div class="preview-header">
-        <h2 id="preview-title">Vista previa</h2>
-        <span>{width} × {canvasH} px</span>
-      </div>
-      <div
-        class="stage"
-        class:dragging
-        ondragover={dragOver}
-        ondragleave={dragLeave}
-        ondrop={dropPhoto}
-        role="region"
-        aria-label="Vista previa: suelta una foto para usarla"
-      >
-        <canvas
-          class="post"
-          class:story={activeFormat === "historia"}
-          bind:this={canvas}
-          {width}
-          height={canvasH}
-          class:movable={photo !== null}
-          onpointerdown={startDrag}
-          onpointermove={moveDrag}
-          onpointerup={endDrag}
-          onpointercancel={endDrag}
-          onlostpointercapture={endDrag}
-          aria-label={template.name +
-            ": " +
-            (headline.trim() || sampleHeadline)}
-        ></canvas>
-      </div>
-      <div class="preview-footer">
-        <button
-          type="button"
-          class="action primary"
-          onclick={postToInstagram}
-          disabled={!headline.trim() || loading}
+        <div
+          class="stage"
+          class:dragging
+          ondragover={dragOver}
+          ondragleave={dragLeave}
+          ondrop={dropPhoto}
+          role="region"
+          aria-label="Vista previa: suelta una foto para usarla"
         >
-          Publicar en Instagram
-        </button>
-        <button
-          type="button"
-          class="action"
-          onclick={exportPost}
-          disabled={!headline.trim() || loading}
-        >
-          <span aria-hidden="true">↓</span> Descargar PNG
-        </button>
+          <canvas
+            class="post"
+            class:story={activeFormat === "historia"}
+            bind:this={canvas}
+            {width}
+            height={canvasH}
+            class:movable={photo !== null}
+            onpointerdown={startDrag}
+            onpointermove={moveDrag}
+            onpointerup={endDrag}
+            onpointercancel={endDrag}
+            onlostpointercapture={endDrag}
+            aria-label={template.name +
+              ": " +
+              (headline.trim() || sampleHeadline)}
+          ></canvas>
+        </div>
+        <div class="preview-footer">
+          <button
+            type="button"
+            class="action primary"
+            onclick={postToInstagram}
+            disabled={!headline.trim() || loading}
+          >
+            Publicar en Instagram
+          </button>
+          <button
+            type="button"
+            class="action"
+            onclick={exportPost}
+            disabled={!headline.trim() || loading}
+          >
+            <span aria-hidden="true">↓</span> Descargar PNG
+          </button>
+        </div>
+        {#if exportError}<p class="error export-error" role="alert">
+            {exportError}
+          </p>{/if}
+      </section>
+      <div class="look desktop-look">
+        {@render look("desktop")}
       </div>
-      {#if exportError}<p class="error export-error" role="alert">
-          {exportError}
-        </p>{/if}
-    </section>
+    </div>
   </div>
 </main>
 
@@ -631,6 +642,14 @@
   .controls {
     display: grid;
     gap: 21px;
+  }
+  .look,
+  .side {
+    display: grid;
+    gap: 21px;
+  }
+  .desktop-look {
+    display: none;
   }
   fieldset {
     border: 0;
@@ -970,8 +989,16 @@
       grid-template-columns: minmax(285px, 0.85fr) minmax(0, 1.35fr);
       gap: clamp(32px, 6vw, 78px);
     }
-    .controls {
+    .controls,
+    .look,
+    .side {
       gap: 24px;
+    }
+    .mobile-look {
+      display: none;
+    }
+    .desktop-look {
+      display: grid;
     }
     .choice {
       padding-block: 12px 9px;
