@@ -147,7 +147,7 @@
 
   <h2>Avatar</h2>
   <section class="avatars">
-    {#each [{ bg: SKY, fg: WHITE, n: 'Celeste / blanco' }, { bg: SKY, fg: '#F6F4EF', n: 'Celeste / papel' }, { bg: SKY, fg: '#FFF4D6', n: 'Celeste / crema' }, { bg: SKY, fg: '#DCEFFE', n: 'Celeste / hielo' }, { bg: SKY, fg: '#EDE6DA', n: 'Celeste / hueso' }, { bg: SKY, fg: INK, n: 'Celeste / tinta' }, { bg: INK, fg: SKY, n: 'Tinta / celeste' }, { bg: WHITE, fg: SKY, n: 'Blanco / celeste' }] as a, i}
+    {#each [{ bg: SKY, fg: WHITE, n: 'Celeste / blanco' }, { bg: SKY, fg: INK, n: 'Celeste / tinta' }, { bg: INK, fg: SKY, n: 'Tinta / celeste' }, { bg: WHITE, fg: SKY, n: 'Blanco / celeste' }] as a, i}
       <figure>
         <div class="avatar" style:background={a.bg}>
           <svg viewBox="0 0 100 100">{@render marble(a.fg, `av-${i}`)}</svg>
@@ -157,7 +157,7 @@
     {/each}
   </section>
 
-  <h2>Avatar de IG · canica a sangre</h2>
+  <h2>Avatar de IG · elegido: canica celeste con recortes blancos</h2>
   <p class="lead">La bola llena todo el avatar; la ola y las burbujas recortadas dejan ver blanco.</p>
   <section class="ig">
     {#each igModes as m, mi}
