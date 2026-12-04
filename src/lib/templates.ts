@@ -25,7 +25,7 @@ type Colors = {
   /** Logo color: ink or white for contrast; deep blue only on paper */
   logo: string;
 };
-type Headline = Box & { size: number; weight: number };
+type Headline = Box & { size: number; weight: number; valign?: 'top' | 'center' };
 export type Tone = 'claro' | 'oscuro';
 type ClassicColors = Colors & { accent: string };
 type Classic = ClassicColors & {
@@ -38,8 +38,12 @@ type Classic = ClassicColors & {
   photo: Box;
   headline: Headline;
   label?: string;
+  /** Defaults to just below the photo */
+  labelY?: number;
   mark: { x: number; y: number };
   footer: { x: number; y: number };
+  /** Logo sits in the footer row next to the handle instead of at `mark` */
+  footerLogo?: boolean;
 };
 /** Solid background from `backgrounds`, big headline, logo in the bottom-right corner. */
 type Statement = Colors & {
@@ -117,40 +121,42 @@ export const formats: Record<Format, { name: string; height: number }> = {
 };
 
 // Stories keep clear of Instagram's profile bar (top) and reply bar (bottom).
-const STORY_TOP = 200;
-const STORY_BOTTOM = 260;
-const STORY_PHOTO_GROWTH = formats.historia.height - height - STORY_TOP - 200;
+// Story safe zone: Instagram covers ~250px at the top and ~260px at the bottom.
+const STORY_SAFE_TOP = 250;
+const STORY_LOGO_Y = 1920 - 260 - LOGO_H;
 
 /** Template geometry for a format. Bold templates only exist as posts. */
 export function layoutFor(template: Template, format: Format): Template {
   if (format === 'post' || isBold(template)) return template;
-  const storyH = formats.historia.height;
   if (template.layout === 'classic') {
-    const shift = STORY_TOP + STORY_PHOTO_GROWTH;
+    // Photo bleeds to the top edge; logo moves to a closing row with the handle.
+    const photo = { x: 0, y: 0, w: width, h: 1040 };
     return {
       ...template,
-      mark: { ...template.mark, y: template.mark.y + STORY_TOP },
-      photo: { ...template.photo, y: template.photo.y + STORY_TOP, h: template.photo.h + STORY_PHOTO_GROWTH },
-      headline: { ...template.headline, y: template.headline.y + shift },
-      footer: { ...template.footer, y: template.footer.y + shift },
+      photo,
+      labelY: photo.h - 30,
+      headline: { ...template.headline, y: 1110, h: 400 },
+      footer: { ...template.footer, y: 1600 },
+      footerLogo: true,
     };
   }
-  const top = 110 + STORY_TOP;
-  const logoY = storyH - STORY_BOTTOM - LOGO_H;
   if (template.photoShape === 'circle') {
     return {
       ...template,
-      photo: { ...template.photo, y: logoY + LOGO_H - template.photo.h },
-      headline: { ...template.headline, y: top, h: 760 },
-      textOnly: template.textOnly && { ...template.textOnly, y: top, h: logoY - 90 - top },
-      logoY,
+      photo: { x: PAD, y: STORY_SAFE_TOP, w: 520, h: 520 },
+      headline: { ...template.headline, y: 840, h: 680 },
+      textOnly: template.textOnly && {
+        ...template.textOnly, y: STORY_SAFE_TOP, h: STORY_LOGO_Y - 80 - STORY_SAFE_TOP, size: 150, valign: 'center',
+      },
+      logoY: STORY_LOGO_Y,
     };
   }
+  // Image first, then headline: the natural reading order on a vertical screen.
   return {
     ...template,
-    headline: { ...template.headline, y: top, h: 560 },
-    photo: { ...template.photo, y: top + 620, h: 560 },
-    logoY,
+    photo: { ...template.photo, y: STORY_SAFE_TOP, h: 830 },
+    headline: { ...template.headline, y: 1140, h: 400 },
+    logoY: STORY_LOGO_Y,
   };
 }
 
@@ -169,11 +175,11 @@ function drawClassic(ctx: CanvasRenderingContext2D, template: Classic, text: str
   ctx.fillRect(0, 0, width, canvasH);
   drawPhoto(ctx, template.photo, template.accent, image, crop);
   const { x, y } = template.mark;
-  drawLogo(ctx, x, y - 6, 62, template.logo, template.paper);
+  if (!template.footerLogo) drawLogo(ctx, x, y - 6, 62, template.logo, template.paper);
 
   if (template.label) {
     ctx.fillStyle = template.accent;
-    const labelY = template.photo.y + template.photo.h + 43;
+    const labelY = template.labelY ?? template.photo.y + template.photo.h + 43;
     ctx.fillRect(x, labelY, 295, 59);
     ctx.fillStyle = palette.tinta;
     ctx.textBaseline = 'middle';
@@ -187,7 +193,14 @@ function drawClassic(ctx: CanvasRenderingContext2D, template: Classic, text: str
   ctx.fillRect(footer.x, footer.y - 22, width - footer.x * 2, 2);
   ctx.textBaseline = 'middle';
   ctx.font = font(600, 26);
-  ctx.fillText('@lacanica.ec', footer.x, footer.y + 15);
+  if (template.footerLogo) {
+    drawLogo(ctx, footer.x, footer.y + 15 - 22, 44, template.logo, template.paper);
+    ctx.textAlign = 'right';
+    ctx.fillText('@lacanica.ec', width - footer.x, footer.y + 15);
+    ctx.textAlign = 'left';
+  } else {
+    ctx.fillText('@lacanica.ec', footer.x, footer.y + 15);
+  }
 }
 
 type Options = { background?: Background; tone?: Tone; canvasH?: number };

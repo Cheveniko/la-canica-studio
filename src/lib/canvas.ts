@@ -309,7 +309,10 @@ export function drawText(ctx: CanvasRenderingContext2D, layout: TextLayout, x: n
   });
 }
 
-export function drawHeadline(ctx: CanvasRenderingContext2D, box: Box & { size: number; weight: number }, text: string, colors: Ink) {
+type HeadlineBox = Box & { size: number; weight: number; valign?: 'top' | 'center' };
+
+export function drawHeadline(ctx: CanvasRenderingContext2D, box: HeadlineBox, text: string, colors: Ink) {
   const layout = fitText(ctx, text, box.w, box.h, { size: box.size, weight: box.weight, leading: 1.08 });
-  drawText(ctx, layout, box.x, box.y, colors);
+  const offset = box.valign === 'center' ? Math.max(0, (box.h - layout.height) / 2) : 0;
+  drawText(ctx, layout, box.x, box.y + offset, colors);
 }
