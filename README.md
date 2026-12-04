@@ -23,7 +23,7 @@ Conecta el repositorio a un proyecto de Pages. Usa `main` como rama de producci�
 
 ## Uso y plantillas
 
-Elige un diseño, escribe el titular y, si quieres, añade una foto. Ajusta el encuadre con los controles o arrastra la foto en la vista previa.
+Escribe el titular y, si quieres, añade una foto. Luego elige la plantilla, el tono o el fondo y el formato. Ajusta el encuadre con los controles o arrastra la foto en la vista previa.
 
 En el teléfono o la tableta, **Publicar en Instagram** abre el menú de compartir con la imagen lista; elige Instagram y luego Feed o Historias. En la computadora, descarga la imagen y abre instagram.com en otra pestaña para subirla. **Descargar PNG** solo guarda el archivo.
 

@@ -319,102 +319,6 @@
 
   <div class="workspace">
     <section class="controls" aria-label="Editor de publicación">
-      <fieldset>
-        <legend>Formato</legend>
-        <div class="tones">
-          {#each Object.entries(formats) as [id, option] (id)}
-            {@const chosen = activeFormat === id}
-            <label class="tone" class:chosen class:disabled={isBold(template)}>
-              <input
-                class="sr-only"
-                type="radio"
-                name="format"
-                checked={chosen}
-                disabled={isBold(template)}
-                onchange={() => (format = id as Format)}
-              />
-              <span
-                class="format-chip"
-                class:story={id === "historia"}
-                aria-hidden="true"
-              ></span>
-              {option.name}
-              <small>{width}×{option.height}</small>
-            </label>
-          {/each}
-        </div>
-        {#if isBold(template)}
-          <p class="hint">Esta plantilla solo está en formato post.</p>
-        {/if}
-      </fieldset>
-
-      <fieldset>
-        <legend>Plantilla</legend>
-        <div class="templates grid grid-cols-3 gap-2.5">
-          {#each mainTemplates as option (option.id)}
-            {@render choice(option)}
-          {/each}
-        </div>
-        <details class="more" open={isBold(template)}>
-          <summary>Más plantillas</summary>
-          <div class="templates grid grid-cols-3 gap-2.5">
-            {#each moreTemplates as option (option.id)}
-              {@render choice(option)}
-            {/each}
-          </div>
-        </details>
-      </fieldset>
-
-      {#if template.layout === "classic"}
-        <fieldset>
-          <legend>Tono</legend>
-          <div class="tones">
-            {#each tones as option (option.id)}
-              {@const chosen = (tone ?? template.tone) === option.id}
-              <label class="tone" class:chosen>
-                <input
-                  class="sr-only"
-                  type="radio"
-                  name="tone"
-                  checked={chosen}
-                  onchange={() => (tone = option.id)}
-                />
-                <span
-                  class="tone-chip"
-                  style:background={template.tones[option.id].paper}
-                ></span>
-                {option.name}
-              </label>
-            {/each}
-          </div>
-        </fieldset>
-      {/if}
-
-      {#if template.layout === "statement"}
-        <fieldset>
-          <legend>Fondo</legend>
-          <div class="backgrounds">
-            {#each backgrounds as option (option.id)}
-              <label
-                class="swatch"
-                class:chosen={activeBackground?.id === option.id}
-                title={option.name}
-              >
-                <input
-                  class="sr-only"
-                  type="radio"
-                  name="background"
-                  checked={activeBackground?.id === option.id}
-                  onchange={() => (background = option)}
-                />
-                <span style:background={option.paper}></span>
-                <small>{option.name}</small>
-              </label>
-            {/each}
-          </div>
-        </fieldset>
-      {/if}
-
       <div class="field">
         <div class="label-row">
           <label for="headline">Titular</label><span
@@ -501,6 +405,102 @@
         </fieldset>
       {/if}
       {#if photoError}<p class="error" role="alert">{photoError}</p>{/if}
+
+      <fieldset>
+        <legend>Plantilla</legend>
+        <div class="templates grid grid-cols-3 gap-2.5">
+          {#each mainTemplates as option (option.id)}
+            {@render choice(option)}
+          {/each}
+        </div>
+        <details class="more" open={isBold(template)}>
+          <summary>Más plantillas</summary>
+          <div class="templates grid grid-cols-3 gap-2.5">
+            {#each moreTemplates as option (option.id)}
+              {@render choice(option)}
+            {/each}
+          </div>
+        </details>
+      </fieldset>
+
+      {#if template.layout === "classic"}
+        <fieldset>
+          <legend>Tono</legend>
+          <div class="tones">
+            {#each tones as option (option.id)}
+              {@const chosen = (tone ?? template.tone) === option.id}
+              <label class="tone" class:chosen>
+                <input
+                  class="sr-only"
+                  type="radio"
+                  name="tone"
+                  checked={chosen}
+                  onchange={() => (tone = option.id)}
+                />
+                <span
+                  class="tone-chip"
+                  style:background={template.tones[option.id].paper}
+                ></span>
+                {option.name}
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+      {/if}
+
+      {#if template.layout === "statement"}
+        <fieldset>
+          <legend>Fondo</legend>
+          <div class="backgrounds">
+            {#each backgrounds as option (option.id)}
+              <label
+                class="swatch"
+                class:chosen={activeBackground?.id === option.id}
+                title={option.name}
+              >
+                <input
+                  class="sr-only"
+                  type="radio"
+                  name="background"
+                  checked={activeBackground?.id === option.id}
+                  onchange={() => (background = option)}
+                />
+                <span style:background={option.paper}></span>
+                <small>{option.name}</small>
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+      {/if}
+
+      <fieldset>
+        <legend>Formato</legend>
+        <div class="tones">
+          {#each Object.entries(formats) as [id, option] (id)}
+            {@const chosen = activeFormat === id}
+            <label class="tone" class:chosen class:disabled={isBold(template)}>
+              <input
+                class="sr-only"
+                type="radio"
+                name="format"
+                checked={chosen}
+                disabled={isBold(template)}
+                onchange={() => (format = id as Format)}
+              />
+              <span
+                class="format-chip"
+                class:story={id === "historia"}
+                aria-hidden="true"
+              ></span>
+              {option.name}
+              <small>{width}×{option.height}</small>
+            </label>
+          {/each}
+        </div>
+        {#if isBold(template)}
+          <p class="hint">Esta plantilla solo está en formato post.</p>
+        {/if}
+      </fieldset>
     </section>
 
     <section class="preview" aria-labelledby="preview-title">
