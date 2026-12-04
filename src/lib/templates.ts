@@ -55,7 +55,7 @@ export const palette = {
 export const fontFamily = '"Schibsted Grotesk", system-ui, sans-serif';
 
 export const backgrounds: Background[] = [
-  { id: 'celeste', name: 'Celeste', paper: palette.celeste, ink: palette.blanco, logo: palette.blanco },
+  { id: 'celeste', name: 'Celeste', paper: palette.celeste, ink: palette.tinta, logo: palette.blanco },
   { id: 'tinta', name: 'Tinta', paper: palette.tinta, ink: palette.blanco, logo: palette.celeste },
   { id: 'amarillo', name: 'Amarillo', paper: palette.amarillo, ink: palette.tinta, logo: palette.tinta },
   { id: 'coral', name: 'Coral', paper: palette.coral, ink: palette.tinta, logo: palette.tinta },
@@ -93,7 +93,7 @@ export const templates: Template[] = [
     label: 'ÚLTIMA HORA', mark: { x: 56, y: 48 }, footer: { x: 56, y: 1262 }
   },
   {
-    layout: 'classic', id: 'minimal', name: 'Celeste', paper: palette.celeste, ink: palette.blanco, accent: palette.celesteVidrio, logo: palette.blanco,
+    layout: 'classic', id: 'minimal', name: 'Celeste', paper: palette.celeste, ink: palette.tinta, accent: palette.celesteVidrio, logo: palette.blanco,
     photo: { x: 86, y: 165, w: 908, h: 710 },
     headline: { x: 86, y: 925, w: 908, h: 290, size: 94, font: `700 ${fontFamily}` },
     mark: { x: 86, y: 51 }, footer: { x: 86, y: 1262 }
