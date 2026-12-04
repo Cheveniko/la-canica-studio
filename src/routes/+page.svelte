@@ -517,6 +517,9 @@
     </section>
 
     <div class="side">
+      <div class="look desktop-look">
+        {@render look("desktop")}
+      </div>
       <section class="preview" aria-labelledby="preview-title">
         <div class="preview-header">
           <h2 id="preview-title">Vista previa</h2>
@@ -570,9 +573,6 @@
             {exportError}
           </p>{/if}
       </section>
-      <div class="look desktop-look">
-        {@render look("desktop")}
-      </div>
     </div>
   </div>
 </main>
