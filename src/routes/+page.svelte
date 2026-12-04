@@ -1018,11 +1018,6 @@
       transform: none;
     }
   }
-  .action:disabled {
-    color: var(--color-grafito);
-    background: var(--color-linea);
-    border-color: transparent;
-  }
 
   @media (min-width: 1024px) {
     .bar {
