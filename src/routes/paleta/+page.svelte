@@ -130,7 +130,7 @@
 
   <h2>Avatar</h2>
   <section class="avatars">
-    {#each [{ bg: SKY, fg: INK, n: 'Celeste / tinta' }, { bg: INK, fg: SKY, n: 'Tinta / celeste' }, { bg: WHITE, fg: SKY, n: 'Blanco / celeste' }] as a, i}
+    {#each [{ bg: SKY, fg: WHITE, n: 'Celeste / blanco' }, { bg: SKY, fg: INK, n: 'Celeste / tinta' }, { bg: INK, fg: SKY, n: 'Tinta / celeste' }, { bg: WHITE, fg: SKY, n: 'Blanco / celeste' }] as a, i}
       <figure>
         <div class="avatar" style:background={a.bg}>
           <svg viewBox="0 0 100 100">{@render marble(a.fg, `av-${i}`)}</svg>
